@@ -2307,7 +2307,7 @@ PrefabInstance:
       objectReference: {fileID: 0}
     - target: {fileID: 90877238405997136, guid: 0972cae17cb660940a75a1bb68ccbbd2, type: 3}
       propertyPath: 'minigameScenes.Array.data[0]'
-      value: FlagMinigame
+      value: TnTRun
       objectReference: {fileID: 0}
     - target: {fileID: 90877238405997136, guid: 0972cae17cb660940a75a1bb68ccbbd2, type: 3}
       propertyPath: 'minigameScenes.Array.data[1]'
