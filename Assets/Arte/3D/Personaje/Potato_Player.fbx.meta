@@ -1,7 +1,7 @@
 fileFormatVersion: 2
 guid: 7541db5666003ee4ca1ea07c3802648f
 ModelImporter:
-  serializedVersion: 24200
+  serializedVersion: 24300
   internalIDToNameTable: []
   externalObjects: {}
   materials:
@@ -9,6 +9,7 @@ ModelImporter:
     materialName: 0
     materialSearch: 1
     materialLocation: 1
+    searchTexturesGlobally: 1
   animations:
     legacyGenerateAnimations: 4
     bakeSimulation: 0
@@ -22,7 +23,7 @@ ModelImporter:
     animationDoRetargetingWarnings: 0
     importAnimatedCustomProperties: 0
     importConstraints: 0
-    animationCompression: 1
+    animationCompression: 3
     animationRotationError: 0.5
     animationPositionError: 0.5
     animationScaleError: 0.5
@@ -42,7 +43,7 @@ ModelImporter:
       cycleOffset: 0
       loop: 0
       hasAdditiveReferencePose: 0
-      loopTime: 0
+      loopTime: 1
       loopBlend: 0
       loopBlendOrientation: 0
       loopBlendPositionY: 0
@@ -158,7 +159,7 @@ ModelImporter:
       cycleOffset: 0
       loop: 0
       hasAdditiveReferencePose: 0
-      loopTime: 0
+      loopTime: 1
       loopBlend: 0
       loopBlendOrientation: 0
       loopBlendPositionY: 0
@@ -315,7 +316,247 @@ ModelImporter:
   humanDescription:
     serializedVersion: 3
     human: []
-    skeleton: []
+    skeleton:
+    - name: Potato_Player(Clone)
+      parentName: 
+      position: {x: 0, y: 0, z: 0}
+      rotation: {x: 0, y: 0, z: 0, w: 1}
+      scale: {x: 1, y: 1, z: 1}
+    - name: Armature
+      parentName: Potato_Player(Clone)
+      position: {x: -0, y: 1.2766764, z: 0}
+      rotation: {x: -0.7071068, y: 0, z: -0, w: 0.7071067}
+      scale: {x: 1, y: 1, z: 1}
+    - name: Root
+      parentName: Armature
+      position: {x: 0, y: 0.000000059604645, z: -0.67549783}
+      rotation: {x: 0.7071068, y: -0, z: -0, w: 0.7071068}
+      scale: {x: 1, y: 0.9999999, z: 0.9999999}
+    - name: Spine
+      parentName: Root
+      position: {x: -0, y: 0.39199293, z: 0}
+      rotation: {x: -0, y: -0, z: -0, w: 1}
+      scale: {x: 1, y: 1, z: 1}
+    - name: Spine.001
+      parentName: Spine
+      position: {x: -0, y: 0.8731519, z: 0}
+      rotation: {x: -0, y: -0, z: -0, w: 1}
+      scale: {x: 1, y: 1, z: 1}
+    - name: Brazo.R
+      parentName: Spine
+      position: {x: 0.5180268, y: 0.87315214, z: 0}
+      rotation: {x: -0.00000059604645, y: -0.00000059604645, z: -0.7071068, w: 0.7071068}
+      scale: {x: 1.0000001, y: 1, z: 1}
+    - name: Brazo.R.001
+      parentName: Brazo.R
+      position: {x: -0.00000003106834, y: 0.13939053, z: 0.0000000059371814}
+      rotation: {x: -0, y: 0.0000008429369, z: -0, w: 1}
+      scale: {x: 1.0000002, y: 1.0000004, z: 1}
+    - name: Brazo.R.002
+      parentName: Brazo.R.001
+      position: {x: -0.00000009086216, y: 0.13939038, z: -0.000000013504177}
+      rotation: {x: -0.00000006322031, y: -0.000000021073445, z: 0.00000047683704, w: 1}
+      scale: {x: 1.0000004, y: 1.0000005, z: 1.0000001}
+    - name: Brazo.R.003
+      parentName: Brazo.R.002
+      position: {x: 0.0000000661239, y: 0.13939048, z: 0.0000000037252903}
+      rotation: {x: -0, y: -0, z: -1.3322696e-15, w: 1}
+      scale: {x: 1, y: 1, z: 1}
+    - name: Brazo.R.004
+      parentName: Brazo.R.003
+      position: {x: 0.0000000949949, y: 0.13939054, z: 0.000000067055225}
+      rotation: {x: -0, y: -0, z: -0, w: 1}
+      scale: {x: 1, y: 1.0000002, z: 1}
+    - name: Brazo.R.005
+      parentName: Brazo.R.004
+      position: {x: -0.000000040978193, y: 0.13939044, z: -0.000000067055225}
+      rotation: {x: 0.000000042147274, y: 0.0000009272307, z: -0.000000029801834, w: 1}
+      scale: {x: 1.0000001, y: 1.0000001, z: 0.9999999}
+    - name: Brazo.R.006
+      parentName: Brazo.R.005
+      position: {x: 0.00000010803342, y: 0.1393905, z: -9.313226e-10}
+      rotation: {x: -0.000000042147274, y: -0.0000009272307, z: 0.000000029801834, w: 1}
+      scale: {x: 1.0000002, y: 1.0000004, z: 1}
+    - name: Brazo.R.007
+      parentName: Brazo.R.006
+      position: {x: 0.000000022351742, y: 0.13939047, z: -0.000000063329935}
+      rotation: {x: -0, y: -0, z: -3.997995e-19, w: 1}
+      scale: {x: 1.0000006, y: 1.0000007, z: 1}
+    - name: Brazo.R.008
+      parentName: Brazo.R.007
+      position: {x: 0.00000009685755, y: 0.13939032, z: 0.000000007450581}
+      rotation: {x: 0.00000006321991, y: -0.00000082186347, z: -0.00000047683744, w: 1}
+      scale: {x: 0.99999994, y: 0.99999994, z: 0.99999994}
+    - name: Mano.R
+      parentName: Brazo.R.008
+      position: {x: -0.00000008195639, y: 0.13939047, z: -0.00000006239861}
+      rotation: {x: -0.00000005960492, y: 0.7071062, z: -2.2737365e-13, w: -0.7071074}
+      scale: {x: 1.0000004, y: 1, z: 0.99999994}
+    - name: Brazo.L
+      parentName: Spine
+      position: {x: -0.5180268, y: 0.87315226, z: 0}
+      rotation: {x: -0.00000032782555, y: 0.00000032782555, z: 0.7071068, w: 0.7071068}
+      scale: {x: 1.0000001, y: 1.0000001, z: 1}
+    - name: Brazo.L.001
+      parentName: Brazo.L
+      position: {x: 0.000000031817763, y: 0.13939047, z: -0.000000022235326}
+      rotation: {x: -0, y: -0, z: 1.07469575e-13, w: 1}
+      scale: {x: 1.0000002, y: 1.0000004, z: 0.99999994}
+    - name: Brazo.L.002
+      parentName: Brazo.L.001
+      position: {x: 0.00000012654345, y: 0.13939035, z: 9.313226e-10}
+      rotation: {x: 0.000000021073788, y: -0.0000017069476, z: -0.0000007748608, w: 1}
+      scale: {x: 1.0000002, y: 1.0000005, z: 1}
+    - name: Brazo.L.003
+      parentName: Brazo.L.002
+      position: {x: -0.000000014901161, y: 0.1393906, z: -0.00000006891787}
+      rotation: {x: -0.000000021073102, y: 0.000000821864, z: 0.00000077486055, w: 1}
+      scale: {x: 1, y: 1.0000002, z: 1}
+    - name: Brazo.L.004
+      parentName: Brazo.L.003
+      position: {x: 0.000000030733645, y: 0.13939059, z: 0.000000013038516}
+      rotation: {x: -0, y: 0.00000088508364, z: 2.6334433e-13, w: 1}
+      scale: {x: 1.0000002, y: 1, z: 0.9999999}
+    - name: Brazo.L.005
+      parentName: Brazo.L.004
+      position: {x: 0.000000052154064, y: 0.13939054, z: -0.000000011175871}
+      rotation: {x: 0.00000002107366, y: -0.0000008640103, z: -0.00000047683733, w: 1}
+      scale: {x: 0.9999998, y: 0.9999998, z: 1.0000001}
+    - name: Brazo.L.006
+      parentName: Brazo.L.005
+      position: {x: -0.000000014901161, y: 0.13939047, z: -0.000000019557774}
+      rotation: {x: -0.00000002107366, y: 0.0000008640103, z: 0.00000047683733, w: 1}
+      scale: {x: 1.0000004, y: 1.0000005, z: 0.9999999}
+    - name: Brazo.L.007
+      parentName: Brazo.L.006
+      position: {x: -0.000000059604645, y: 0.13939048, z: -0.000000011175871}
+      rotation: {x: -0, y: -0, z: 1.8207861e-14, w: 1}
+      scale: {x: 1.0000005, y: 1.0000004, z: 1.0000002}
+    - name: Brazo.L.008
+      parentName: Brazo.L.007
+      position: {x: -0.00000011920929, y: 0.13939035, z: 0.000000044703484}
+      rotation: {x: -0, y: -0, z: -0, w: 1}
+      scale: {x: 1.0000004, y: 1.0000005, z: 1.0000004}
+    - name: Mano.L
+      parentName: Brazo.L.008
+      position: {x: 0.000000037252903, y: 0.13939042, z: 0.000000016763806}
+      rotation: {x: -0.000000044703597, y: -0.7071064, z: -0.00000001490112, w: -0.70710725}
+      scale: {x: 1.0000002, y: 1.0000002, z: 0.99999994}
+    - name: Pierna.R
+      parentName: Root
+      position: {x: 0.32698438, y: 0.09373242, z: -0.0003747344}
+      rotation: {x: 1, y: -0.00000014654142, z: -0.000079588004, w: 0.00018414855}
+      scale: {x: 1, y: 1, z: 1}
+    - name: Pierna.R.001
+      parentName: Pierna.R
+      position: {x: 0.00000002942869, y: 0.11299361, z: -1.36424205e-11}
+      rotation: {x: -1.4551915e-11, y: 0.00000007551963, z: -0.00000013188466, w: 1}
+      scale: {x: 1, y: 1.0000001, z: 1.0000001}
+    - name: Pierna.R.002
+      parentName: Pierna.R.001
+      position: {x: -0.0000000055051537, y: 0.1129936, z: -2.1827873e-11}
+      rotation: {x: 3.1424516e-15, y: 0.00000005168358, z: -0.00000013187085, w: 1}
+      scale: {x: 1, y: 1.0000002, z: 1.0000002}
+    - name: Pierna.R.003
+      parentName: Pierna.R.002
+      position: {x: -0.000000010620475, y: 0.112993635, z: -2.910383e-11}
+      rotation: {x: -3.1424516e-15, y: -0.00000005168358, z: 0.00000013187085, w: 1}
+      scale: {x: 1, y: 1.0000001, z: 1.0000001}
+    - name: Pierna.R.004
+      parentName: Pierna.R.003
+      position: {x: 0.000000024297172, y: 0.1129936, z: 1.0913936e-11}
+      rotation: {x: -0, y: -0, z: -1.6241314e-22, w: 1}
+      scale: {x: 1, y: 1.0000001, z: 1.0000001}
+    - name: Pierna.R.005
+      parentName: Pierna.R.004
+      position: {x: 0.000000024297174, y: 0.11299363, z: -3.274181e-11}
+      rotation: {x: 3.1424516e-15, y: 0.00000005168358, z: -0.00000013187085, w: 1}
+      scale: {x: 1, y: 1.0000001, z: 1.0000001}
+    - name: Pierna.R.006
+      parentName: Pierna.R.005
+      position: {x: 0.00000001918187, y: 0.112993635, z: -3.637979e-12}
+      rotation: {x: -0, y: -0, z: -1.6241314e-22, w: 1}
+      scale: {x: 1, y: 1.0000001, z: 1.0000001}
+    - name: Pierna.R.007
+      parentName: Pierna.R.006
+      position: {x: 0.000000019181822, y: 0.11299359, z: -2.910383e-11}
+      rotation: {x: -3.1424516e-15, y: -0.00000005168358, z: 0.00000013187085, w: 1}
+      scale: {x: 1, y: 1.0000001, z: 1.0000001}
+    - name: Pierna.R.008
+      parentName: Pierna.R.007
+      position: {x: 0.000000024297204, y: 0.11299352, z: -3.637979e-12}
+      rotation: {x: -0, y: -0, z: -1.6241314e-22, w: 1}
+      scale: {x: 1, y: 1.0000001, z: 1.0000001}
+    - name: Pie.R
+      parentName: Pierna.R.008
+      position: {x: 0.000000024297144, y: 0.1129936, z: -2.1827873e-11}
+      rotation: {x: -0.43696472, y: 0.00007140126, z: 0.000034801742, w: 0.89947873}
+      scale: {x: 1, y: 1.0000002, z: 1.0000002}
+    - name: Pie.R.001
+      parentName: Pie.R
+      position: {x: 0.000000012523106, y: 0.30742642, z: 0.00000007772075}
+      rotation: {x: -0.33709976, y: -0.0000000074396658, z: 0.00000009153881, w: 0.94146895}
+      scale: {x: 1, y: 1.0000001, z: 1.0000001}
+    - name: Pierna.L
+      parentName: Root
+      position: {x: -0.32698438, y: 0.09373242, z: -0.0003747344}
+      rotation: {x: 1, y: 0.00000014654142, z: 0.000079588004, w: 0.00018414855}
+      scale: {x: 1, y: 1, z: 1}
+    - name: Pierna.L.001
+      parentName: Pierna.L
+      position: {x: -0.00000002942869, y: 0.11299361, z: -1.36424205e-11}
+      rotation: {x: -1.4551915e-11, y: -0.00000007551963, z: 0.00000013188466, w: 1}
+      scale: {x: 1, y: 1.0000001, z: 1.0000001}
+    - name: Pierna.L.002
+      parentName: Pierna.L.001
+      position: {x: 0.0000000055051537, y: 0.1129936, z: -2.1827873e-11}
+      rotation: {x: 3.1424516e-15, y: -0.00000005168358, z: 0.00000013187085, w: 1}
+      scale: {x: 1, y: 1.0000002, z: 1.0000002}
+    - name: Pierna.L.003
+      parentName: Pierna.L.002
+      position: {x: 0.000000010620475, y: 0.112993635, z: -2.910383e-11}
+      rotation: {x: -3.1424516e-15, y: 0.00000005168358, z: -0.00000013187085, w: 1}
+      scale: {x: 1, y: 1.0000001, z: 1.0000001}
+    - name: Pierna.L.004
+      parentName: Pierna.L.003
+      position: {x: -0.000000024297172, y: 0.1129936, z: 1.0913936e-11}
+      rotation: {x: -0, y: -0, z: 1.6241314e-22, w: 1}
+      scale: {x: 1, y: 1.0000001, z: 1.0000001}
+    - name: Pierna.L.005
+      parentName: Pierna.L.004
+      position: {x: -0.000000024297174, y: 0.11299363, z: -3.274181e-11}
+      rotation: {x: 3.1424516e-15, y: -0.00000005168358, z: 0.00000013187085, w: 1}
+      scale: {x: 1, y: 1.0000001, z: 1.0000001}
+    - name: Pierna.L.006
+      parentName: Pierna.L.005
+      position: {x: -0.00000001918187, y: 0.112993635, z: -3.637979e-12}
+      rotation: {x: -0, y: -0, z: 1.6241314e-22, w: 1}
+      scale: {x: 1, y: 1.0000001, z: 1.0000001}
+    - name: Pierna.L.007
+      parentName: Pierna.L.006
+      position: {x: -0.000000019181822, y: 0.11299359, z: -2.910383e-11}
+      rotation: {x: -3.1424516e-15, y: 0.00000005168358, z: -0.00000013187085, w: 1}
+      scale: {x: 1, y: 1.0000001, z: 1.0000001}
+    - name: Pierna.L.008
+      parentName: Pierna.L.007
+      position: {x: -0.000000024297204, y: 0.11299352, z: -3.637979e-12}
+      rotation: {x: -0, y: -0, z: 1.6241314e-22, w: 1}
+      scale: {x: 1, y: 1.0000001, z: 1.0000001}
+    - name: Pie.L
+      parentName: Pierna.L.008
+      position: {x: -0.000000024297144, y: 0.1129936, z: -2.1827873e-11}
+      rotation: {x: -0.43696472, y: -0.00007163849, z: -0.0000346865, w: 0.89947873}
+      scale: {x: 1, y: 1.0000002, z: 1.0000002}
+    - name: Pie.L.001
+      parentName: Pie.L
+      position: {x: -0.000000017055171, y: 0.3074264, z: 0.000000011784898}
+      rotation: {x: -0.33709976, y: -0.000000007374182, z: 0.000000091580645, w: 0.94146895}
+      scale: {x: 1, y: 1.0000001, z: 1.0000001}
+    - name: PotatoGuy001
+      parentName: Potato_Player(Clone)
+      position: {x: -0, y: 0, z: 0}
+      rotation: {x: -0.7071068, y: 0, z: -0, w: 0.7071067}
+      scale: {x: 1, y: 1, z: 1}
     armTwist: 0.5
     foreArmTwist: 0.5
     upperLegTwist: 0.5
@@ -326,13 +567,13 @@ ModelImporter:
     globalScale: 1
     rootMotionBoneName: 
     hasTranslationDoF: 0
-    hasExtraRoot: 0
+    hasExtraRoot: 1
     skeletonHasParents: 1
   lastHumanDescriptionAvatarSource: {instanceID: 0}
   autoGenerateAvatarMappingIfUnspecified: 1
   animationType: 2
   humanoidOversampling: 1
-  avatarSetup: 0
+  avatarSetup: 1
   addHumanoidExtraRootOnlyWhenUsingAvatar: 1
   importBlendShapeDeformPercent: 1
   remapMaterialsIfMaterialImportModeIsNone: 0

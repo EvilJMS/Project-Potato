@@ -66,6 +66,8 @@ public class PlayerController : NetworkBehaviour
     public FlagEntity CarriedFlag => carriedFlag;
     public bool IsDeadOrRespawning => isDeadOrRespawning;
 
+    private PlayerAnimatorBridge animBridge;
+
     private readonly NetworkVariable<int> playerMaterialIndex = new(
         0,
         NetworkVariableReadPermission.Everyone,
@@ -91,6 +93,12 @@ public class PlayerController : NetworkBehaviour
     );
 
     public readonly NetworkVariable<bool> isReady = new(
+        false,
+        NetworkVariableReadPermission.Everyone,
+        NetworkVariableWritePermission.Server
+    );
+
+    public readonly NetworkVariable<bool> isGroundedNet = new(
         false,
         NetworkVariableReadPermission.Everyone,
         NetworkVariableWritePermission.Server
@@ -124,6 +132,12 @@ public class PlayerController : NetworkBehaviour
     {
         rb = GetComponent<Rigidbody>();
 
+        animBridge = GetComponent<PlayerAnimatorBridge>();
+        if (animBridge == null)
+        {
+            animBridge = GetComponentInChildren<PlayerAnimatorBridge>();
+        }
+
         playerRenderer = GetComponent<Renderer>();
         if (playerRenderer == null)
         {
@@ -145,6 +159,12 @@ public class PlayerController : NetworkBehaviour
 
         playerMaterialIndex.OnValueChanged += OnMaterialIndexChanged;
         playerName.OnValueChanged += OnNameChanged;
+        isStunnedNet.OnValueChanged += OnStunnedChanged;
+
+        if (animBridge != null)
+        {
+            animBridge.SetStunned(isStunnedNet.Value);
+        }
 
         if (IsServer)
         {
@@ -189,12 +209,14 @@ public class PlayerController : NetworkBehaviour
     {
         playerMaterialIndex.OnValueChanged -= OnMaterialIndexChanged;
         playerName.OnValueChanged -= OnNameChanged;
+        isStunnedNet.OnValueChanged -= OnStunnedChanged;
 
         if (IsServer)
         {
             inputVector = Vector3.zero;
             knockbackTimer = 0f;
             stunTimer = 0f;
+            isGroundedNet.Value = false;
 
             ColorSelectionManager colorMgr = GetColorSelectionManager();
 
@@ -217,11 +239,19 @@ public class PlayerController : NetworkBehaviour
         base.OnNetworkDespawn();
     }
 
+    private void OnStunnedChanged(bool previousValue, bool newValue)
+    {
+        if (animBridge != null)
+        {
+            animBridge.SetStunned(newValue);
+        }
+    }
+
     private void OnSceneLoadedServer(
-    string sceneName,
-    LoadSceneMode loadSceneMode,
-    List<ulong> clientsCompleted,
-    List<ulong> clientsTimedOut)
+        string sceneName,
+        LoadSceneMode loadSceneMode,
+        List<ulong> clientsCompleted,
+        List<ulong> clientsTimedOut)
     {
         if (!IsServer) return;
 
@@ -531,11 +561,19 @@ public class PlayerController : NetworkBehaviour
 
             if (Keyboard.current.spaceKey.wasPressedThisFrame)
             {
+                if (!isStunnedNet.Value && !isDeadOrRespawning && (isGrounded || coyoteTimer > 0f))
+                {
+                    animBridge?.NotifyJump();
+                }
                 RequestJumpServerRpc();
             }
 
             if (Keyboard.current[meleeKey].wasPressedThisFrame)
             {
+                if (!isStunnedNet.Value && !isDeadOrRespawning && Time.time - lastMeleeTimeServer >= meleeCooldown)
+                {
+                    animBridge?.NotifyAttack();
+                }
                 RequestMeleeAttackServerRpc();
             }
 
@@ -546,6 +584,10 @@ public class PlayerController : NetworkBehaviour
 
             if (Keyboard.current.fKey.wasPressedThisFrame)
             {
+                if (!isStunnedNet.Value && !isDeadOrRespawning)
+                {
+                    animBridge?.NotifyAttack();
+                }
                 RequestShootServerRpc();
             }
         }
@@ -658,6 +700,11 @@ public class PlayerController : NetworkBehaviour
             coyoteTimer -= Time.fixedDeltaTime;
         }
 
+        if (isGroundedNet.Value != isGrounded)
+        {
+            isGroundedNet.Value = isGrounded;
+        }
+
         if (stunTimer > 0f)
         {
             stunTimer -= Time.fixedDeltaTime;
@@ -719,8 +766,10 @@ public class PlayerController : NetworkBehaviour
 
             rb.AddForce(Vector3.up * jumpForce, ForceMode.Impulse);
             PlayJumpSoundClientRpc();
+            NotifyJumpClientRpc();
 
             isGrounded = false;
+            isGroundedNet.Value = false;
             coyoteTimer = 0f;
         }
     }
@@ -732,6 +781,7 @@ public class PlayerController : NetworkBehaviour
         if (Time.time - lastMeleeTimeServer < meleeCooldown) return;
 
         lastMeleeTimeServer = Time.time;
+        NotifyAttackClientRpc();
 
         Vector3 hitCenter = transform.position + transform.forward * (meleeRange * 0.65f) + Vector3.up * 0.8f;
         PlayMeleeSwingClientRpc(hitCenter, transform.rotation, meleeRadius);
@@ -774,6 +824,24 @@ public class PlayerController : NetworkBehaviour
 
             Vector3 impulse = pushDir * meleePushForce + Vector3.up * meleeUpwardLift;
             target.ApplyHitPushAndStunServer(impulse, meleeStunDuration, meleeHitsToDropFlag);
+        }
+    }
+
+    [Rpc(SendTo.ClientsAndHost)]
+    private void NotifyJumpClientRpc()
+    {
+        if (!IsOwner)
+        {
+            animBridge?.NotifyJump();
+        }
+    }
+
+    [Rpc(SendTo.ClientsAndHost)]
+    private void NotifyAttackClientRpc()
+    {
+        if (!IsOwner)
+        {
+            animBridge?.NotifyAttack();
         }
     }
 
@@ -824,6 +892,8 @@ public class PlayerController : NetworkBehaviour
     private void RequestShootServerRpc()
     {
         if (projectilePrefab == null || isDeadOrRespawning || stunTimer > 0f) return;
+
+        NotifyAttackClientRpc();
 
         Vector3 spawnPos = firePoint != null
             ? firePoint.position
@@ -889,6 +959,7 @@ public class PlayerController : NetworkBehaviour
         if (IsValidGroundCollider(collision.collider))
         {
             isGrounded = true;
+            isGroundedNet.Value = true;
             coyoteTimer = coyoteTime;
         }
     }
@@ -900,6 +971,7 @@ public class PlayerController : NetworkBehaviour
         if (IsValidGroundCollider(collision.collider))
         {
             isGrounded = true;
+            isGroundedNet.Value = true;
             coyoteTimer = coyoteTime;
         }
     }
@@ -911,6 +983,7 @@ public class PlayerController : NetworkBehaviour
         if (IsValidGroundCollider(collision.collider))
         {
             isGrounded = HasGroundBelowServer();
+            isGroundedNet.Value = isGrounded;
         }
     }
 
@@ -948,6 +1021,7 @@ public class PlayerController : NetworkBehaviour
         lastSentInput = Vector3.zero;
         hasSentZeroInput = true;
         isGrounded = false;
+        isGroundedNet.Value = false;
         coyoteTimer = 0f;
 
         if (rb != null)
