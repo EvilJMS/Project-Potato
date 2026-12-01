@@ -8,34 +8,22 @@ public class CaptureFlagMode : NetworkBehaviour
     public static CaptureFlagMode Instance { get; private set; }
 
     [Header("Configuración de Partida")]
-    [SerializeField] private float matchDurationSeconds = 600f;
-    [SerializeField] private int winScore = 100;
-    [SerializeField] private int minTeams = 2;
-    [SerializeField] private int maxTeams = 3;
+    [SerializeField] private float matchDurationSeconds = 180f;
+    [SerializeField] private int winScore = 3;
     [SerializeField] private float respawnDelaySeconds = 3f;
 
     [Header("Puntos Globales (Leaderboard)")]
     [SerializeField] private int winMatchPoints = 25;
 
-    [Header("Overtime Estilo 2CP")]
-    [SerializeField] private float overtimeGracePeriod = 4f;
-
-    [Header("Banderas de la Escena")]
-    [SerializeField] private List<FlagEntity> flags = new();
+    [Header("Bandera Única")]
+    [SerializeField] private FlagEntity flagEntity;
 
     public bool IsMatchOver => matchEnded.Value;
-    public bool IsOvertime => isOvertime.Value;
     public float RemainingTime => remainingTime.Value;
     public int WinningTeam => winningTeam.Value;
 
     private readonly NetworkVariable<float> remainingTime = new(
-        600f,
-        NetworkVariableReadPermission.Everyone,
-        NetworkVariableWritePermission.Server
-    );
-
-    private readonly NetworkVariable<bool> isOvertime = new(
-        false,
+        180f,
         NetworkVariableReadPermission.Everyone,
         NetworkVariableWritePermission.Server
     );
@@ -53,10 +41,7 @@ public class CaptureFlagMode : NetworkBehaviour
     );
 
     private readonly NetworkList<int> teamScores = new();
-
     private readonly Dictionary<ulong, int> playerTeamMap = new();
-    private int activeTeamCount = 3;
-    private float overtimeDrainTimer;
     private bool finishingRoutineStarted;
 
     private void Awake()
@@ -76,19 +61,13 @@ public class CaptureFlagMode : NetworkBehaviour
         if (!IsServer) return;
 
         remainingTime.Value = matchDurationSeconds;
-        isOvertime.Value = false;
         matchEnded.Value = false;
         winningTeam.Value = -1;
         finishingRoutineStarted = false;
 
-        int playerCount = NetworkManager.Singleton != null ? NetworkManager.Singleton.ConnectedClientsIds.Count : 0;
-        activeTeamCount = Mathf.Clamp(playerCount <= 3 ? minTeams : maxTeams, minTeams, maxTeams);
-
         teamScores.Clear();
-        for (int i = 0; i < 3; i++)
-        {
-            teamScores.Add(0);
-        }
+        teamScores.Add(0);
+        teamScores.Add(0);
 
         AssignTeamsToConnectedPlayers();
 
@@ -134,7 +113,7 @@ public class CaptureFlagMode : NetworkBehaviour
         int idx = 0;
         foreach (ulong clientId in NetworkManager.Singleton.ConnectedClientsIds)
         {
-            playerTeamMap[clientId] = idx % activeTeamCount;
+            playerTeamMap[clientId] = idx % 2;
             idx++;
         }
     }
@@ -143,25 +122,21 @@ public class CaptureFlagMode : NetworkBehaviour
     {
         if (playerTeamMap.ContainsKey(clientId)) return;
 
-        int[] counts = new int[activeTeamCount];
+        int team0Count = 0;
+        int team1Count = 0;
         foreach (int t in playerTeamMap.Values)
         {
-            if (t >= 0 && t < activeTeamCount) counts[t]++;
+            if (t == 0) team0Count++;
+            else team1Count++;
         }
 
-        int bestTeam = 0;
-        for (int i = 1; i < activeTeamCount; i++)
-        {
-            if (counts[i] < counts[bestTeam]) bestTeam = i;
-        }
-
-        playerTeamMap[clientId] = bestTeam;
+        playerTeamMap[clientId] = team0Count <= team1Count ? 0 : 1;
     }
 
     public int GetPlayerTeam(ulong clientId)
     {
         if (playerTeamMap.TryGetValue(clientId, out int team)) return team;
-        return (int)(clientId % (ulong)Mathf.Max(1, activeTeamCount));
+        return (int)(clientId % 2UL);
     }
 
     public int GetTeamScore(int teamId)
@@ -188,97 +163,16 @@ public class CaptureFlagMode : NetworkBehaviour
     {
         if (!IsServer || matchEnded.Value) return;
 
-        if (!isOvertime.Value)
+        remainingTime.Value = Mathf.Max(0f, remainingTime.Value - Time.deltaTime);
+
+        if (remainingTime.Value <= 0f)
         {
-            remainingTime.Value = Mathf.Max(0f, remainingTime.Value - Time.deltaTime);
+            int score0 = GetTeamScore(0);
+            int score1 = GetTeamScore(1);
 
-            if (remainingTime.Value <= 0f)
-            {
-                if (ShouldEnterOvertime())
-                {
-                    isOvertime.Value = true;
-                    overtimeDrainTimer = overtimeGracePeriod;
-                }
-                else
-                {
-                    ResolveTimeExpiredNoOvertime();
-                }
-            }
-        }
-        else
-        {
-            if (AnyObjectiveInProgress())
-            {
-                overtimeDrainTimer = overtimeGracePeriod;
-            }
-            else
-            {
-                overtimeDrainTimer -= Time.deltaTime;
-                if (overtimeDrainTimer <= 0f)
-                {
-                    ResolveTimeExpiredNoOvertime();
-                }
-            }
-        }
-    }
-
-    private bool ShouldEnterOvertime()
-    {
-        if (AnyObjectiveInProgress()) return true;
-
-        int topScore = -1;
-        int topCount = 0;
-        for (int i = 0; i < activeTeamCount; i++)
-        {
-            int s = GetTeamScore(i);
-            if (s > topScore)
-            {
-                topScore = s;
-                topCount = 1;
-            }
-            else if (s == topScore)
-            {
-                topCount++;
-            }
-        }
-
-        return topCount > 1;
-    }
-
-    private bool AnyObjectiveInProgress()
-    {
-        foreach (FlagEntity flag in flags)
-        {
-            if (flag != null && flag.IsContestedOrActiveObjective())
-            {
-                return true;
-            }
-        }
-        return false;
-    }
-
-    private void ResolveTimeExpiredNoOvertime()
-    {
-        int bestTeam = -1;
-        int bestScore = -1;
-
-        for (int i = 0; i < activeTeamCount; i++)
-        {
-            int score = GetTeamScore(i);
-            if (score > bestScore)
-            {
-                bestScore = score;
-                bestTeam = i;
-            }
-        }
-
-        if (bestScore > 0)
-        {
-            DeclareWinnerServer(bestTeam);
-        }
-        else
-        {
-            DeclareWinnerServer(-1);
+            if (score0 > score1) DeclareWinnerServer(0);
+            else if (score1 > score0) DeclareWinnerServer(1);
+            else DeclareWinnerServer(-1);
         }
     }
 

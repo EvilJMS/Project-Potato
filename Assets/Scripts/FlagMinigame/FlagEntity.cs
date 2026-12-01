@@ -11,18 +11,14 @@ public enum FlagState : byte
 [RequireComponent(typeof(Collider))]
 public class FlagEntity : NetworkBehaviour
 {
-    [Header("Identidad de Equipo")]
-    [SerializeField] private int teamId = 0;
-    [SerializeField] private Transform baseSpawnPoint;
+    [Header("Configuración de Bandera Única")]
+    [SerializeField] private Transform initialSpawnPoint;
+    [SerializeField] private float returnToInitialDelay = 12f;
+    [SerializeField] private float carryHeightOffset = 1.6f;
 
-    [Header("Reglas de Bandera y Puntuación")]
-    [SerializeField] private float basePointInterval = 1f;
-    [SerializeField] private int pointsPerTick = 1;
-    [SerializeField] private float returnToBaseDelay = 12f;
-
-    public int TeamId => teamId;
     public FlagState State => flagState.Value;
     public ulong CarrierClientId => carrierClientId.Value;
+    public int OccupyingTeamId => occupyingTeamId.Value;
 
     private readonly NetworkVariable<FlagState> flagState = new(
         FlagState.AtBase,
@@ -36,7 +32,14 @@ public class FlagEntity : NetworkBehaviour
         NetworkVariableWritePermission.Server
     );
 
-    private float pointTickTimer;
+    private readonly NetworkVariable<int> occupyingTeamId = new(
+        -1,
+        NetworkVariableReadPermission.Everyone,
+        NetworkVariableWritePermission.Server
+    );
+
+    private Vector3 initialPos;
+    private Quaternion initialRot;
     private float droppedTimer;
     private Collider triggerCollider;
 
@@ -45,10 +48,8 @@ public class FlagEntity : NetworkBehaviour
         triggerCollider = GetComponent<Collider>();
         triggerCollider.isTrigger = true;
 
-        if (baseSpawnPoint == null)
-        {
-            baseSpawnPoint = transform;
-        }
+        initialPos = initialSpawnPoint != null ? initialSpawnPoint.position : transform.position;
+        initialRot = initialSpawnPoint != null ? initialSpawnPoint.rotation : transform.rotation;
     }
 
     public override void OnNetworkSpawn()
@@ -56,7 +57,7 @@ public class FlagEntity : NetworkBehaviour
         base.OnNetworkSpawn();
         if (IsServer)
         {
-            ReturnToBaseServer();
+            ReturnToInitialServer();
         }
     }
 
@@ -67,24 +68,15 @@ public class FlagEntity : NetworkBehaviour
 
         switch (flagState.Value)
         {
-            case FlagState.AtBase:
-                pointTickTimer += Time.deltaTime;
-                if (pointTickTimer >= basePointInterval)
-                {
-                    pointTickTimer -= basePointInterval;
-                    CaptureFlagMode.Instance.AddTeamScoreServer(teamId, pointsPerTick);
-                }
-                break;
-
             case FlagState.Carried:
                 FollowCarrierServer();
                 break;
 
             case FlagState.Dropped:
                 droppedTimer += Time.deltaTime;
-                if (droppedTimer >= returnToBaseDelay)
+                if (droppedTimer >= returnToInitialDelay)
                 {
-                    ReturnToBaseServer();
+                    ReturnToInitialServer();
                 }
                 break;
         }
@@ -100,28 +92,43 @@ public class FlagEntity : NetworkBehaviour
 
         if (client.PlayerObject != null)
         {
-            transform.position = client.PlayerObject.transform.position + Vector3.up * 1.6f;
+            transform.position = client.PlayerObject.transform.position + Vector3.up * carryHeightOffset;
         }
     }
 
     private void OnTriggerEnter(Collider other)
     {
+        TryPickOrSteal(other);
+    }
+
+    private void OnTriggerStay(Collider other)
+    {
+        TryPickOrSteal(other);
+    }
+
+    private void TryPickOrSteal(Collider other)
+    {
         if (!IsServer || CaptureFlagMode.Instance == null || CaptureFlagMode.Instance.IsMatchOver)
+            return;
+
+        if (flagState.Value == FlagState.Carried)
             return;
 
         PlayerController player = other.GetComponent<PlayerController>();
         if (player == null) player = other.GetComponentInParent<PlayerController>();
-        if (player == null || player.IsDeadOrRespawning) return;
+        if (player == null || player.IsDeadOrRespawning || player.CarriedFlag != null)
+            return;
 
         int playerTeam = CaptureFlagMode.Instance.GetPlayerTeam(player.OwnerClientId);
 
-        if (flagState.Value == FlagState.AtBase || flagState.Value == FlagState.Dropped)
+        // Si está en una base de equipo, solo otro equipo puede robarla
+        if (flagState.Value == FlagState.AtBase && occupyingTeamId.Value >= 0)
         {
-            if (flagState.Value == FlagState.Dropped || playerTeam != teamId)
-            {
-                PickUpByServer(player);
-            }
+            if (playerTeam == occupyingTeamId.Value)
+                return;
         }
+
+        PickUpByServer(player);
     }
 
     public void PickUpByServer(PlayerController player)
@@ -130,28 +137,36 @@ public class FlagEntity : NetworkBehaviour
         if (player.CarriedFlag != null) return;
 
         carrierClientId.Value = player.OwnerClientId;
+        occupyingTeamId.Value = -1;
         flagState.Value = FlagState.Carried;
         droppedTimer = 0f;
-        pointTickTimer = 0f;
 
         if (triggerCollider != null) triggerCollider.enabled = false;
         player.SetCarriedFlagServer(this);
+    }
+
+    public void PlaceInBaseServer(int teamId, Vector3 basePosition)
+    {
+        if (!IsServer) return;
+
+        ClearCarrierOnlyServer();
+        occupyingTeamId.Value = teamId;
+        flagState.Value = FlagState.AtBase;
+        droppedTimer = 0f;
+
+        Vector3 pos = basePosition;
+        pos.y += 0.5f;
+        transform.position = pos;
+
+        if (triggerCollider != null) triggerCollider.enabled = true;
     }
 
     public void DropAtPositionServer(Vector3 dropPos)
     {
         if (!IsServer) return;
 
-        if (carrierClientId.Value != ulong.MaxValue &&
-            NetworkManager.Singleton != null &&
-            NetworkManager.Singleton.ConnectedClients.TryGetValue(carrierClientId.Value, out var client) &&
-            client.PlayerObject != null &&
-            client.PlayerObject.TryGetComponent<PlayerController>(out var pc))
-        {
-            pc.ClearCarriedFlagServer();
-        }
-
-        carrierClientId.Value = ulong.MaxValue;
+        ClearCarrierOnlyServer();
+        occupyingTeamId.Value = -1;
         flagState.Value = FlagState.Dropped;
         droppedTimer = 0f;
 
@@ -162,10 +177,22 @@ public class FlagEntity : NetworkBehaviour
         if (triggerCollider != null) triggerCollider.enabled = true;
     }
 
-    public void ReturnToBaseServer()
+    public void ReturnToInitialServer()
     {
         if (!IsServer) return;
 
+        ClearCarrierOnlyServer();
+        occupyingTeamId.Value = -1;
+        flagState.Value = FlagState.AtBase;
+        droppedTimer = 0f;
+
+        transform.SetPositionAndRotation(initialPos, initialRot);
+
+        if (triggerCollider != null) triggerCollider.enabled = true;
+    }
+
+    private void ClearCarrierOnlyServer()
+    {
         if (carrierClientId.Value != ulong.MaxValue &&
             NetworkManager.Singleton != null &&
             NetworkManager.Singleton.ConnectedClients.TryGetValue(carrierClientId.Value, out var client) &&
@@ -176,20 +203,5 @@ public class FlagEntity : NetworkBehaviour
         }
 
         carrierClientId.Value = ulong.MaxValue;
-        flagState.Value = FlagState.AtBase;
-        droppedTimer = 0f;
-        pointTickTimer = 0f;
-
-        if (baseSpawnPoint != null)
-        {
-            transform.position = baseSpawnPoint.position;
-        }
-
-        if (triggerCollider != null) triggerCollider.enabled = true;
-    }
-
-    public bool IsContestedOrActiveObjective()
-    {
-        return flagState.Value != FlagState.AtBase;
     }
 }

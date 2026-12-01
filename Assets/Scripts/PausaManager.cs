@@ -73,13 +73,7 @@ public class PausaManager : MonoBehaviour
         }
     }
 
-    private void Update()
-    {
-        if (Keyboard.current != null && Keyboard.current.escapeKey.wasPressedThisFrame)
-        {
-            TogglePausa();
-        }
-    }
+    
 
     public void TogglePausa()
     {
@@ -95,6 +89,7 @@ public class PausaManager : MonoBehaviour
 
         if (panel.activeSelf)
         {
+            Debug.Log("Entro aqui pelotudo");
             desactivePausa();
         }
         else

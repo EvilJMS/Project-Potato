@@ -406,22 +406,24 @@ public class PlayerController : NetworkBehaviour
         if (!IsServer) return;
 
         SceneSpawnPoints spawnContainer = FindFirstObjectByType<SceneSpawnPoints>();
-        if (spawnContainer == null || spawnContainer.spawnPoints == null || spawnContainer.spawnPoints.Length == 0)
-            return;
+        if (spawnContainer == null) return;
 
-        List<Transform> validSpawns = new List<Transform>(spawnContainer.spawnPoints.Length);
-        foreach (Transform sp in spawnContainer.spawnPoints)
+        Transform[] sourceArray = spawnContainer.spawnPoints;
+        if (CaptureFlagMode.Instance != null)
+        {
+            int teamId = CaptureFlagMode.Instance.GetPlayerTeam(OwnerClientId);
+            sourceArray = spawnContainer.GetSpawnsForTeam(teamId);
+        }
+
+        if (sourceArray == null || sourceArray.Length == 0) return;
+
+        List<Transform> validSpawns = new List<Transform>(sourceArray.Length);
+        foreach (Transform sp in sourceArray)
         {
             if (sp != null) validSpawns.Add(sp);
         }
 
         if (validSpawns.Count == 0) return;
-
-        for (int i = validSpawns.Count - 1; i > 0; i--)
-        {
-            int j = Random.Range(0, i + 1);
-            (validSpawns[i], validSpawns[j]) = (validSpawns[j], validSpawns[i]);
-        }
 
         int index = (int)(OwnerClientId % (ulong)validSpawns.Count);
         Transform targetSpawn = validSpawns[index];
