@@ -14,7 +14,16 @@ public class GameManager : NetworkBehaviour
     [SerializeField] private string lobbySceneName = "Lobby";
 
     [Header("Rondas")]
-    public int maxRounds = 3;
+    [SerializeField] private bool scaleRoundsByPlayerCount = true;
+    [SerializeField] private int defaultMaxRounds = 3;
+    [SerializeField] private int maxRoundsCap = 8;
+
+    public readonly NetworkVariable<int> maxRounds = new(
+        1,
+        NetworkVariableReadPermission.Everyone,
+        NetworkVariableWritePermission.Server
+    );
+
     public readonly NetworkVariable<int> currentRound = new(
         0,
         NetworkVariableReadPermission.Everyone,
@@ -153,6 +162,33 @@ public class GameManager : NetworkBehaviour
         }
     }
 
+    public int GetScore(ulong clientId)
+    {
+        if (leaderboard == null) return 0;
+
+        for (int i = 0; i < leaderboard.Count; i++)
+        {
+            if (leaderboard[i].clientId == clientId)
+            {
+                return leaderboard[i].score;
+            }
+        }
+
+        return 0;
+    }
+
+    private int CalculateRoundsForPlayerCount(int playerCount)
+    {
+        if (!scaleRoundsByPlayerCount)
+        {
+            return Mathf.Max(1, defaultMaxRounds);
+        }
+
+        // 2 jugadores -> 1 ronda, 3 jugadores -> 2 rondas, 4 jugadores -> 3 rondas...
+        int rounds = playerCount - 1;
+        return Mathf.Clamp(rounds, 1, maxRoundsCap);
+    }
+
     public void ResetAllReadyStatesServer()
     {
         if (!IsServer) return;
@@ -212,11 +248,18 @@ public class GameManager : NetworkBehaviour
             return;
         }
 
+        if (currentRound.Value == 0 && NetworkManager.Singleton != null)
+        {
+            int connectedCount = NetworkManager.Singleton.ConnectedClients.Count;
+            maxRounds.Value = CalculateRoundsForPlayerCount(connectedCount);
+            Debug.Log($"Jugadores conectados: {connectedCount} -> Rondas configuradas: {maxRounds.Value}");
+        }
+
         currentRound.Value += 1;
         int randomIndex = UnityEngine.Random.Range(0, minigameScenes.Length);
         string selectedScene = minigameScenes[randomIndex];
 
-        Debug.Log($"Ronda {currentRound.Value} -> Cargando minijuego: {selectedScene}");
+        Debug.Log($"Ronda {currentRound.Value}/{maxRounds.Value} -> Cargando minijuego: {selectedScene}");
         LoadSceneServer(selectedScene);
     }
 
@@ -224,7 +267,7 @@ public class GameManager : NetworkBehaviour
     {
         if (!IsServer) return;
 
-        if (currentRound.Value >= maxRounds)
+        if (currentRound.Value >= maxRounds.Value)
         {
             ReturnToLobby();
         }
@@ -240,6 +283,7 @@ public class GameManager : NetworkBehaviour
 
         currentRound.Value = 0;
         ResetAllReadyStatesServer();
+        Debug.Log(lobbySceneName);
         LoadSceneServer(lobbySceneName);
     }
 }

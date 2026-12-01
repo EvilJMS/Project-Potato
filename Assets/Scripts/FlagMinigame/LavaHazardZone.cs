@@ -17,6 +17,15 @@ public class LavaHazardZone : MonoBehaviour
         if (player == null) player = other.GetComponentInParent<PlayerController>();
         if (player == null || player.IsDeadOrRespawning) return;
 
+        if (HexagoniaMode.Instance != null)
+        {
+            if (!HexagoniaMode.Instance.IsMatchOver)
+            {
+                HexagoniaMode.Instance.EliminatePlayerServer(player);
+            }
+            return;
+        }
+
         player.KillByLavaAndRespawnServer();
     }
 }

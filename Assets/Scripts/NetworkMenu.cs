@@ -13,6 +13,7 @@ public class NetworkMenu : MonoBehaviour
 
     [Header("Referencias de UI (TextMeshPro)")]
     public TMP_InputField ipClientInputField;
+    public GameObject panelJoin;
 
     [Header("Configuración de Escena")]
     [SerializeField] private string nombreEscenaJuego = "LobbyScene";
@@ -158,5 +159,14 @@ public class NetworkMenu : MonoBehaviour
 #if UNITY_EDITOR
         UnityEditor.EditorApplication.isPlaying = false;
 #endif
+    }
+
+    public void openPanelJoin() {
+        panelJoin.SetActive(true);
+    }
+
+    public void closePanelJoin()
+    {
+        panelJoin.SetActive(false);
     }
 }

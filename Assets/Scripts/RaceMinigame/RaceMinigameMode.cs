@@ -126,7 +126,7 @@ public class RaceMinigameMode : GameModeBase
 
         if (Game == null) return;
 
-        if (Game.currentRound.Value < Game.maxRounds)
+        if (Game.currentRound.Value < Game.maxRounds.Value)
         {
             Game.LoadRandomMinigame();
         }

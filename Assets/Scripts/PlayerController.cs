@@ -14,6 +14,9 @@ public class PlayerController : NetworkBehaviour
     public float jumpForce = 5f;
     [SerializeField] private float coyoteTime = 0.14f;
     [SerializeField] private float knockbackDuration = 0.25f;
+    [SerializeField] private LayerMask groundMask = ~0;
+    [SerializeField] private Transform groundCheckPoint;
+    [SerializeField] private float groundCheckRadius = 0.35f;
 
     [Header("Golpe Cuerpo a Cuerpo (Empuje + Stun)")]
     [SerializeField] private Key meleeKey = Key.Q;
@@ -215,12 +218,14 @@ public class PlayerController : NetworkBehaviour
     }
 
     private void OnSceneLoadedServer(
-        string sceneName,
-        LoadSceneMode loadSceneMode,
-        List<ulong> clientsCompleted,
-        List<ulong> clientsTimedOut)
+    string sceneName,
+    LoadSceneMode loadSceneMode,
+    List<ulong> clientsCompleted,
+    List<ulong> clientsTimedOut)
     {
         if (!IsServer) return;
+
+        ResetForNewMinigameServer();
         PlaceAtSpawnPointServer();
     }
 
@@ -506,6 +511,12 @@ public class PlayerController : NetworkBehaviour
 
         HandlePauseAndCursorInput();
 
+        if (HexagoniaMode.Instance != null && HexagoniaMode.Instance.IsCountdownActive)
+        {
+            SendInputIfChanged(Vector3.zero);
+            return;
+        }
+
         float h = 0f;
         float v = 0f;
 
@@ -546,6 +557,7 @@ public class PlayerController : NetworkBehaviour
         if (Keyboard.current != null && Keyboard.current.escapeKey.wasPressedThisFrame)
         {
             PausaManager pause = GetPauseManager();
+            Debug.Log(pause);
             if (pause != null) pause.activePausa();
 
             Cursor.lockState = CursorLockMode.None;
@@ -573,6 +585,7 @@ public class PlayerController : NetworkBehaviour
         if (menuManager == null)
         {
             menuManager = GameObject.FindGameObjectWithTag("PanelPausa");
+            Debug.Log(menuManager);
         }
         return menuManager != null ? menuManager.GetComponent<PausaManager>() : null;
     }
@@ -631,12 +644,15 @@ public class PlayerController : NetworkBehaviour
         if (!IsServer || rb == null) return;
         if (isDeadOrRespawning) return;
 
-        if (isGrounded)
+        bool groundDetectedNow = HasGroundBelowServer();
+        if (groundDetectedNow)
         {
+            isGrounded = true;
             coyoteTimer = coyoteTime;
         }
         else
         {
+            isGrounded = false;
             coyoteTimer -= Time.fixedDeltaTime;
         }
 
@@ -672,6 +688,12 @@ public class PlayerController : NetworkBehaviour
     [Rpc(SendTo.Server, InvokePermission = RpcInvokePermission.Everyone)]
     private void SubmitInputServerRpc(Vector3 newInput)
     {
+        if (HexagoniaMode.Instance != null && HexagoniaMode.Instance.IsCountdownActive)
+        {
+            inputVector = Vector3.zero;
+            return;
+        }
+
         if (stunTimer > 0f || isDeadOrRespawning)
         {
             inputVector = Vector3.zero;
@@ -684,6 +706,7 @@ public class PlayerController : NetworkBehaviour
     [Rpc(SendTo.Server, InvokePermission = RpcInvokePermission.Everyone)]
     private void RequestJumpServerRpc()
     {
+        if (HexagoniaMode.Instance != null && HexagoniaMode.Instance.IsCountdownActive) return;
         if (rb == null || isDeadOrRespawning || stunTimer > 0f) return;
 
         if (isGrounded || coyoteTimer > 0f)
@@ -830,11 +853,38 @@ public class PlayerController : NetworkBehaviour
         playerName.Value = nuevoNombre;
     }
 
+    private bool IsValidGroundCollider(Collider col)
+    {
+        if (col == null || col.isTrigger) return false;
+        if (col.gameObject == gameObject || col.transform.IsChildOf(transform)) return false;
+
+        int layerBit = 1 << col.gameObject.layer;
+        return (groundMask.value & layerBit) != 0;
+    }
+
+    private bool HasGroundBelowServer()
+    {
+        Vector3 origin = groundCheckPoint != null
+            ? groundCheckPoint.position
+            : transform.position + Vector3.down * 0.45f;
+
+        Collider[] hits = Physics.OverlapSphere(origin, groundCheckRadius, groundMask, QueryTriggerInteraction.Ignore);
+        for (int i = 0; i < hits.Length; i++)
+        {
+            if (IsValidGroundCollider(hits[i]))
+            {
+                return true;
+            }
+        }
+
+        return false;
+    }
+
     private void OnCollisionEnter(Collision collision)
     {
         if (!IsServer) return;
 
-        if (collision.gameObject.CompareTag("Ground"))
+        if (IsValidGroundCollider(collision.collider))
         {
             isGrounded = true;
             coyoteTimer = coyoteTime;
@@ -845,7 +895,7 @@ public class PlayerController : NetworkBehaviour
     {
         if (!IsServer) return;
 
-        if (collision.gameObject.CompareTag("Ground"))
+        if (IsValidGroundCollider(collision.collider))
         {
             isGrounded = true;
             coyoteTimer = coyoteTime;
@@ -856,9 +906,9 @@ public class PlayerController : NetworkBehaviour
     {
         if (!IsServer) return;
 
-        if (collision.gameObject.CompareTag("Ground"))
+        if (IsValidGroundCollider(collision.collider))
         {
-            isGrounded = false;
+            isGrounded = HasGroundBelowServer();
         }
     }
 
@@ -873,5 +923,38 @@ public class PlayerController : NetworkBehaviour
         Gizmos.color = new Color(1f, 0.35f, 0.1f, 0.45f);
         Vector3 hitCenter = transform.position + transform.forward * (meleeRange * 0.65f) + Vector3.up * 0.8f;
         Gizmos.DrawWireSphere(hitCenter, meleeRadius);
+
+        Gizmos.color = new Color(0.1f, 0.85f, 0.35f, 0.45f);
+        Vector3 groundOrigin = groundCheckPoint != null
+            ? groundCheckPoint.position
+            : transform.position + Vector3.down * 0.45f;
+        Gizmos.DrawWireSphere(groundOrigin, groundCheckRadius);
+    }
+
+    public void ResetForNewMinigameServer()
+    {
+        if (!IsServer) return;
+
+        isDeadOrRespawning = false;
+        isDeadNet.Value = false;
+        flagHitCount = 0;
+        flagHitsNet.Value = 0;
+        stunTimer = 0f;
+        isStunnedNet.Value = false;
+        knockbackTimer = 0f;
+        inputVector = Vector3.zero;
+        lastSentInput = Vector3.zero;
+        hasSentZeroInput = true;
+        isGrounded = false;
+        coyoteTimer = 0f;
+
+        if (rb != null)
+        {
+            rb.isKinematic = false;
+            rb.linearVelocity = Vector3.zero;
+            rb.angularVelocity = Vector3.zero;
+        }
+
+        SetPlayerVisualsVisibleClientRpc(true);
     }
 }

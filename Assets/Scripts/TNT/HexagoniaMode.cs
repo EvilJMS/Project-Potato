@@ -1,3 +1,4 @@
+using System.Collections;
 using System.Collections.Generic;
 using Unity.Netcode;
 using UnityEngine;
@@ -10,13 +11,46 @@ public class HexagoniaMode : NetworkBehaviour
     [SerializeField] private int winnerPoints = 100;
     [SerializeField] private float endRoundDelay = 3f;
 
+    [Header("Plataformas de Salida y Cuenta Atrás")]
+    [SerializeField] private StartCountdownPlatform[] startPlatforms;
+    [SerializeField] private float startCountdownDuration = 3f;
+    public float StartCountdownDuration => startCountdownDuration;
+
+    private readonly NetworkVariable<bool> isCountdownActive = new(
+        true,
+        NetworkVariableReadPermission.Everyone,
+        NetworkVariableWritePermission.Server
+    );
+
+    private readonly NetworkVariable<int> aliveCountNet = new(
+        0,
+        NetworkVariableReadPermission.Everyone,
+        NetworkVariableWritePermission.Server
+    );
+
+    private readonly NetworkVariable<double> countdownEndServerTime = new(
+        0.0,
+        NetworkVariableReadPermission.Everyone,
+        NetworkVariableWritePermission.Server
+    );
+
     private HexTile[] allTiles;
     private readonly HashSet<ulong> alivePlayers = new HashSet<ulong>();
     private bool isMatchOver;
     private ulong winnerClientId = ulong.MaxValue;
 
     public bool IsMatchOver => isMatchOver;
-    public int AliveCount => alivePlayers.Count;
+    public bool IsCountdownActive => isCountdownActive.Value;
+    public int AliveCount => aliveCountNet.Value;
+
+    public double RemainingCountdownTime
+    {
+        get
+        {
+            if (!isCountdownActive.Value || NetworkManager.Singleton == null) return 0.0;
+            return System.Math.Max(0.0, countdownEndServerTime.Value - NetworkManager.Singleton.ServerTime.Time);
+        }
+    }
 
     private void Awake()
     {
@@ -34,7 +68,6 @@ public class HexagoniaMode : NetworkBehaviour
     {
         HexTile[] found = FindObjectsByType<HexTile>(FindObjectsInactive.Include, FindObjectsSortMode.None);
 
-        // Orden determinista por posición para que Host y Clientes tengan el mismo índice exacto
         System.Array.Sort(found, (a, b) =>
         {
             int cmpY = a.transform.position.y.CompareTo(b.transform.position.y);
@@ -60,6 +93,8 @@ public class HexagoniaMode : NetworkBehaviour
             alivePlayers.Clear();
             isMatchOver = false;
             winnerClientId = ulong.MaxValue;
+            isCountdownActive.Value = true;
+            countdownEndServerTime.Value = 0.0;
 
             if (NetworkManager.Singleton != null)
             {
@@ -69,6 +104,111 @@ public class HexagoniaMode : NetworkBehaviour
                 }
 
                 NetworkManager.Singleton.OnClientDisconnectCallback += OnClientDisconnectedServer;
+            }
+
+            aliveCountNet.Value = alivePlayers.Count;
+            StartCoroutine(SetupRoundServerRoutine());
+        }
+    }
+
+    private IEnumerator SetupRoundServerRoutine()
+    {
+        // Esperamos un frame para asegurar que todos los PlayerController estén listos en escena
+        yield return null;
+
+        if (NetworkManager.Singleton != null)
+        {
+            alivePlayers.Clear();
+            foreach (var kvp in NetworkManager.Singleton.ConnectedClients)
+            {
+                alivePlayers.Add(kvp.Key);
+            }
+        }
+
+        aliveCountNet.Value = alivePlayers.Count;
+        int playerCount = alivePlayers.Count;
+        SetupStartPlatformsClientRpc(playerCount);
+
+        // Colocar a cada jugador en su plataforma correspondiente
+        if (NetworkManager.Singleton != null && startPlatforms != null && startPlatforms.Length > 0)
+        {
+            int index = 0;
+            foreach (var kvp in NetworkManager.Singleton.ConnectedClients)
+            {
+                if (kvp.Value.PlayerObject != null)
+                {
+                    PlayerController pc = kvp.Value.PlayerObject.GetComponent<PlayerController>();
+                    if (pc != null)
+                    {
+                        int platformIdx = index % startPlatforms.Length;
+                        Vector3 spawnPos = startPlatforms[platformIdx].SpawnPosition;
+                        TeleportPlayerServer(pc, spawnPos);
+                        index++;
+                    }
+                }
+            }
+        }
+
+        // Arrancar la cuenta atrás sincronizada por reloj de red
+        StartPlatformCountdownClientRpc(playerCount, startCountdownDuration);
+
+        double endTime = NetworkManager.Singleton != null
+            ? NetworkManager.Singleton.ServerTime.Time + startCountdownDuration
+            : Time.time + startCountdownDuration;
+
+        countdownEndServerTime.Value = endTime;
+
+        while (NetworkManager.Singleton != null && NetworkManager.Singleton.ServerTime.Time < endTime)
+        {
+            yield return null;
+        }
+
+        // Se acabó la cuenta atrás: los jugadores ya pueden moverse y las plataformas caen
+        isCountdownActive.Value = false;
+    }
+
+    private void TeleportPlayerServer(PlayerController pc, Vector3 targetPos)
+    {
+        CharacterController cc = pc.GetComponent<CharacterController>();
+        if (cc != null) cc.enabled = false;
+
+        pc.transform.position = targetPos;
+
+        Rigidbody rb = pc.GetComponent<Rigidbody>();
+        if (rb != null && !rb.isKinematic)
+        {
+            rb.linearVelocity = Vector3.zero;
+            rb.angularVelocity = Vector3.zero;
+        }
+
+        if (cc != null) cc.enabled = true;
+    }
+
+    [Rpc(SendTo.ClientsAndHost)]
+    private void SetupStartPlatformsClientRpc(int activeCount)
+    {
+        if (startPlatforms == null) return;
+
+        for (int i = 0; i < startPlatforms.Length; i++)
+        {
+            if (startPlatforms[i] != null)
+            {
+                startPlatforms[i].SetPlatformActiveLocal(i < activeCount);
+            }
+        }
+    }
+
+    [Rpc(SendTo.ClientsAndHost)]
+    private void StartPlatformCountdownClientRpc(int activeCount, float duration)
+    {
+        if (startPlatforms == null) return;
+
+        int limit = Mathf.Min(activeCount, startPlatforms.Length);
+        for (int i = 0; i < limit; i++)
+        {
+            if (startPlatforms[i] != null)
+            {
+                startPlatforms[i].StartCountdownLocal(duration);
             }
         }
     }
@@ -94,13 +234,14 @@ public class HexagoniaMode : NetworkBehaviour
 
         if (alivePlayers.Remove(clientId))
         {
+            aliveCountNet.Value = alivePlayers.Count;
             CheckWinConditionServer();
         }
     }
 
     public void NotifyTileSteppedServer(int tileIndex)
     {
-        if (!IsServer || isMatchOver) return;
+        if (!IsServer || isMatchOver || isCountdownActive.Value) return;
         if (allTiles == null || tileIndex < 0 || tileIndex >= allTiles.Length) return;
 
         HexTile tile = allTiles[tileIndex];
@@ -121,10 +262,14 @@ public class HexagoniaMode : NetworkBehaviour
         if (!IsServer || isMatchOver || player == null) return;
 
         ulong clientId = player.OwnerClientId;
-        if (!alivePlayers.Remove(clientId)) return;
+        bool removed = alivePlayers.Remove(clientId);
+        Debug.Log($"[Hexagonia] Caída de clientId={clientId}, removed={removed}, vivos restantes={alivePlayers.Count}");
 
-        player.KillByLavaAndRespawnServer(); // Oculta visuales y bloquea movimiento
-        CancelInvoke(); // Evita cualquier respawn automático si hubiera alguno pendiente
+        if (!removed) return;
+
+        aliveCountNet.Value = alivePlayers.Count;
+        player.KillByLavaAndRespawnServer();
+        CancelInvoke(nameof(FinishMinigameServer));
 
         CheckWinConditionServer();
     }
@@ -133,10 +278,10 @@ public class HexagoniaMode : NetworkBehaviour
     {
         if (!IsServer || isMatchOver) return;
 
-        // Si había más de 1 jugador al empezar y queda 1 (o 0 si caen a la vez)
         if (alivePlayers.Count <= 1)
         {
             isMatchOver = true;
+            winnerClientId = ulong.MaxValue;
 
             foreach (ulong lastId in alivePlayers)
             {
@@ -160,6 +305,7 @@ public class HexagoniaMode : NetworkBehaviour
         Debug.Log(winnerId == ulong.MaxValue
             ? "¡Empate! Todos cayeron a la lava."
             : $"¡Jugador {winnerId} gana Hexagonia!");
+        if (HexagoniaHUD.Instance != null) HexagoniaHUD.Instance.ShowMatchResult(winnerId);
     }
 
     private void FinishMinigameServer()

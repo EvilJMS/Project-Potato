@@ -7,12 +7,15 @@ public class StartCountdownPlatform : MonoBehaviour
     [Header("Visual de Cuenta Atrás")]
     [SerializeField] private Color countdownColor = new Color(1f, 0.6f, 0.1f, 1f);
     [SerializeField] private float shakeIntensity = 0.03f;
+    [SerializeField] private float spawnHeightOffset = 1.2f;
 
     private Collider platformCollider;
     private Renderer platformRenderer;
     private Material materialInstance;
     private Color originalColor = Color.white;
     private Vector3 originalLocalPos;
+
+    public Vector3 SpawnPosition => transform.position + Vector3.up * spawnHeightOffset;
 
     private void Awake()
     {
@@ -32,6 +35,20 @@ public class StartCountdownPlatform : MonoBehaviour
         }
 
         originalLocalPos = transform.localPosition;
+    }
+
+    public void SetPlatformActiveLocal(bool active)
+    {
+        StopAllCoroutines();
+        transform.localPosition = originalLocalPos;
+
+        if (materialInstance != null)
+        {
+            materialInstance.color = originalColor;
+        }
+
+        if (platformCollider != null) platformCollider.enabled = active;
+        if (platformRenderer != null) platformRenderer.enabled = active;
     }
 
     public void StartCountdownLocal(float duration)
@@ -73,15 +90,5 @@ public class StartCountdownPlatform : MonoBehaviour
         transform.localPosition = originalLocalPos;
         if (platformCollider != null) platformCollider.enabled = false;
         if (platformRenderer != null) platformRenderer.enabled = false;
-    }
-
-    public void ResetPlatformLocal()
-    {
-        StopAllCoroutines();
-        transform.localPosition = originalLocalPos;
-
-        if (materialInstance != null) materialInstance.color = originalColor;
-        if (platformCollider != null) platformCollider.enabled = true;
-        if (platformRenderer != null) platformRenderer.enabled = true;
     }
 }
