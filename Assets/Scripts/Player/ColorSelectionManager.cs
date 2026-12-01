@@ -7,9 +7,9 @@ public class ColorSelectionManager : NetworkBehaviour
 {
     public static ColorSelectionManager Instance { get; private set; }
 
-    [Header("Assign your color buttons in order")]
+    [Header("Assign your material buttons and materials in order")]
     [SerializeField] private Button[] colorButtons;
-    public Color[] colors;
+    public Material[] materials; // Cambiado de Color[] a Material[]
 
     private NetworkList<ulong> colorOwners;
     private const ulong UNCLAIMED = ulong.MaxValue;
@@ -26,9 +26,9 @@ public class ColorSelectionManager : NetworkBehaviour
     {
         base.OnNetworkSpawn();
 
-        if (colors == null || colors.Length == 0)
+        if (materials == null || materials.Length == 0)
         {
-            Debug.LogWarning("[ColorSelectionManager] El array 'colors' está vacío en el Inspector.");
+            Debug.LogWarning("[ColorSelectionManager] El array 'materials' está vacío en el Inspector.");
         }
 
         if (colorButtons == null || colorButtons.Length == 0)
@@ -41,7 +41,7 @@ public class ColorSelectionManager : NetworkBehaviour
             colorOwners.Clear();
             int count = Mathf.Max(
                 colorButtons != null ? colorButtons.Length : 0,
-                colors != null ? colors.Length : 0
+                materials != null ? materials.Length : 0
             );
 
             for (int i = 0; i < count; i++)
@@ -54,12 +54,12 @@ public class ColorSelectionManager : NetworkBehaviour
                 NetworkManager.Singleton.OnClientDisconnectCallback += OnClientDisconnected;
             }
 
-            // Si ya había jugadores spawneados antes que este manager, asignarles color ahora
+            // Si ya había jugadores spawneados antes que este manager, asignarles índice de material
             PlayerController[] existingPlayers = FindObjectsByType<PlayerController>(FindObjectsSortMode.None);
             foreach (PlayerController player in existingPlayers)
             {
-                Color assigned = AssignFirstAvailableColorServer(player.OwnerClientId);
-                player.SetColorFromServer(assigned);
+                int assignedIndex = AssignFirstAvailableMaterialIndexServer(player.OwnerClientId);
+                player.SetMaterialIndexFromServer(assignedIndex);
             }
         }
 
@@ -68,9 +68,9 @@ public class ColorSelectionManager : NetworkBehaviour
             for (int i = 0; i < colorButtons.Length; i++)
             {
                 if (colorButtons[i] == null) continue;
-                int colorIndex = i;
+                int materialIndex = i;
                 colorButtons[i].onClick.RemoveAllListeners();
-                colorButtons[i].onClick.AddListener(() => OnColorButtonClicked(colorIndex));
+                colorButtons[i].onClick.AddListener(() => OnColorButtonClicked(materialIndex));
             }
         }
 
@@ -91,27 +91,28 @@ public class ColorSelectionManager : NetworkBehaviour
         base.OnNetworkDespawn();
     }
 
-    public Color AssignFirstAvailableColorServer(ulong clientId)
+    // Devuelve el índice del material disponible (en lugar de un Color)
+    public int AssignFirstAvailableMaterialIndexServer(ulong clientId)
     {
-        if (!IsServer || colors == null || colors.Length == 0)
-            return Color.white;
+        if (!IsServer || materials == null || materials.Length == 0)
+            return 0;
 
-        for (int i = 0; i < colorOwners.Count && i < colors.Length; i++)
+        for (int i = 0; i < colorOwners.Count && i < materials.Length; i++)
         {
             if (colorOwners[i] == clientId)
-                return colors[i];
+                return i;
         }
 
-        for (int i = 0; i < colorOwners.Count && i < colors.Length; i++)
+        for (int i = 0; i < colorOwners.Count && i < materials.Length; i++)
         {
             if (colorOwners[i] == UNCLAIMED)
             {
                 colorOwners[i] = clientId;
-                return colors[i];
+                return i;
             }
         }
 
-        return colors[0];
+        return 0;
     }
 
     public void ReleaseColorServer(ulong clientId)
@@ -127,21 +128,21 @@ public class ColorSelectionManager : NetworkBehaviour
         }
     }
 
-    private void OnColorButtonClicked(int colorIndex)
+    private void OnColorButtonClicked(int materialIndex)
     {
-        Debug.Log($"[ColorSelectionManager] Click en botón de color {colorIndex}");
-        RequestColorServerRpc(colorIndex);
+        Debug.Log($"[ColorSelectionManager] Click en botón de material {materialIndex}");
+        RequestMaterialServerRpc(materialIndex);
     }
 
     [Rpc(SendTo.Server, InvokePermission = RpcInvokePermission.Everyone)]
-    private void RequestColorServerRpc(int colorIndex, RpcParams rpcParams = default)
+    private void RequestMaterialServerRpc(int materialIndex, RpcParams rpcParams = default)
     {
-        if (colorIndex < 0 || colorIndex >= colorOwners.Count || colors == null || colorIndex >= colors.Length)
+        if (materialIndex < 0 || materialIndex >= colorOwners.Count || materials == null || materialIndex >= materials.Length)
             return;
 
         ulong senderId = rpcParams.Receive.SenderClientId;
 
-        if (colorOwners[colorIndex] != UNCLAIMED) return;
+        if (colorOwners[materialIndex] != UNCLAIMED) return;
 
         for (int i = 0; i < colorOwners.Count; i++)
         {
@@ -151,14 +152,14 @@ public class ColorSelectionManager : NetworkBehaviour
             }
         }
 
-        colorOwners[colorIndex] = senderId;
+        colorOwners[materialIndex] = senderId;
 
         PlayerController[] players = FindObjectsByType<PlayerController>(FindObjectsSortMode.None);
         foreach (PlayerController player in players)
         {
             if (player.OwnerClientId == senderId)
             {
-                player.SetColorFromServer(colors[colorIndex]);
+                player.SetMaterialIndexFromServer(materialIndex);
                 break;
             }
         }

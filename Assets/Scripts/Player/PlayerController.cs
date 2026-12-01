@@ -66,6 +66,12 @@ public class PlayerController : NetworkBehaviour
     public FlagEntity CarriedFlag => carriedFlag;
     public bool IsDeadOrRespawning => isDeadOrRespawning;
 
+    private readonly NetworkVariable<int> playerMaterialIndex = new(
+        0,
+        NetworkVariableReadPermission.Everyone,
+        NetworkVariableWritePermission.Server
+    );
+
     private readonly NetworkVariable<Color> playerColor = new(
         Color.white,
         NetworkVariableReadPermission.Everyone,
@@ -137,22 +143,18 @@ public class PlayerController : NetworkBehaviour
         panel = GameObject.FindGameObjectWithTag("PanelPausa");
         menuManager = panel;
 
-        playerColor.OnValueChanged += OnColorChanged;
+        playerMaterialIndex.OnValueChanged += OnMaterialIndexChanged;
         playerName.OnValueChanged += OnNameChanged;
 
         if (IsServer)
         {
             if (rb != null) rb.isKinematic = false;
 
-            ColorSelectionManager colorMgr = ColorSelectionManager.Instance != null
-                ? ColorSelectionManager.Instance
-                : colorSelectionManager != null
-                    ? colorSelectionManager
-                    : FindFirstObjectByType<ColorSelectionManager>();
+            ColorSelectionManager colorMgr = GetColorSelectionManager();
 
-            playerColor.Value = colorMgr != null
-                ? colorMgr.AssignFirstAvailableColorServer(OwnerClientId)
-                : Color.white;
+            playerMaterialIndex.Value = colorMgr != null
+                ? colorMgr.AssignFirstAvailableMaterialIndexServer(OwnerClientId)
+                : 0;
 
             playerName.Value = $"Player_{OwnerClientId}";
 
@@ -180,12 +182,12 @@ public class PlayerController : NetworkBehaviour
             isReady.OnValueChanged += OnReadyStateChanged;
         }
 
-        ApplyColor(playerColor.Value);
+        ApplyMaterial(playerMaterialIndex.Value);
     }
 
     public override void OnNetworkDespawn()
     {
-        playerColor.OnValueChanged -= OnColorChanged;
+        playerMaterialIndex.OnValueChanged -= OnMaterialIndexChanged;
         playerName.OnValueChanged -= OnNameChanged;
 
         if (IsServer)
@@ -194,9 +196,7 @@ public class PlayerController : NetworkBehaviour
             knockbackTimer = 0f;
             stunTimer = 0f;
 
-            ColorSelectionManager colorMgr = ColorSelectionManager.Instance != null
-                ? ColorSelectionManager.Instance
-                : FindFirstObjectByType<ColorSelectionManager>();
+            ColorSelectionManager colorMgr = GetColorSelectionManager();
 
             if (colorMgr != null)
             {
@@ -958,5 +958,42 @@ public class PlayerController : NetworkBehaviour
         }
 
         SetPlayerVisualsVisibleClientRpc(true);
+    }
+
+    public void SetMaterialIndexFromServer(int index)
+    {
+        if (!IsServer) return;
+        playerMaterialIndex.Value = index;
+    }
+
+    private void OnMaterialIndexChanged(int previousValue, int newValue)
+    {
+        ApplyMaterial(newValue);
+    }
+
+    private void ApplyMaterial(int index)
+    {
+        if (playerRenderer == null) return;
+
+        ColorSelectionManager colorMgr = GetColorSelectionManager();
+        if (colorMgr != null && colorMgr.materials != null && index >= 0 && index < colorMgr.materials.Length)
+        {
+            if (colorMgr.materials[index] != null)
+            {
+                playerRenderer.material = colorMgr.materials[index];
+            }
+        }
+    }
+
+    private ColorSelectionManager GetColorSelectionManager()
+    {
+        if (ColorSelectionManager.Instance != null)
+            return ColorSelectionManager.Instance;
+
+        if (colorSelectionManager != null)
+            return colorSelectionManager;
+
+        colorSelectionManager = FindFirstObjectByType<ColorSelectionManager>();
+        return colorSelectionManager;
     }
 }
