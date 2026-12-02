@@ -1,4 +1,5 @@
 using System;
+using System.Collections.Generic;
 using Unity.Collections;
 using Unity.Netcode;
 using UnityEngine;
@@ -18,6 +19,11 @@ public class GameManager : NetworkBehaviour
     [SerializeField] private int defaultMaxRounds = 3;
     [SerializeField] private int maxRoundsCap = 8;
 
+    [Header("Eliminación por Jugadores y Rondas Restantes")]
+    [SerializeField] private bool enableRoundEliminations = true;
+    [SerializeField] private int targetFinalistsInLastRound = 2; // 2 = 1v1 en la última ronda
+    [SerializeField] private Vector3 spectatorOffset = new Vector3(0f, 18f, 0f);
+
     public readonly NetworkVariable<int> maxRounds = new(
         1,
         NetworkVariableReadPermission.Everyone,
@@ -30,6 +36,19 @@ public class GameManager : NetworkBehaviour
         NetworkVariableWritePermission.Server
     );
 
+    public readonly NetworkVariable<int> alivePlayersCount = new(
+        0,
+        NetworkVariableReadPermission.Everyone,
+        NetworkVariableWritePermission.Server
+    );
+
+    public readonly NetworkVariable<int> eliminationsTargetThisRound = new(
+        0,
+        NetworkVariableReadPermission.Everyone,
+        NetworkVariableWritePermission.Server
+    );
+
+    [Serializable]
     public struct PlayerScoreData : INetworkSerializable, IEquatable<PlayerScoreData>
     {
         public ulong clientId;
@@ -52,6 +71,15 @@ public class GameManager : NetworkBehaviour
     }
 
     public NetworkList<PlayerScoreData> leaderboard;
+
+    private readonly List<string> shuffledMinigameQueue = new();
+    private readonly HashSet<ulong> aliveClientIds = new();
+    private readonly HashSet<ulong> eliminatedClientIds = new();
+    private int eliminationsDoneThisRound = 0;
+
+    public int RemainingRoundsCount => Mathf.Max(0, maxRounds.Value - currentRound.Value);
+    public int EliminationsTargetThisRound => eliminationsTargetThisRound.Value;
+    public int EliminationsRemainingThisRound => Mathf.Max(0, eliminationsTargetThisRound.Value - eliminationsDoneThisRound);
 
     private void Awake()
     {
@@ -81,6 +109,11 @@ public class GameManager : NetworkBehaviour
             NetworkManager.Singleton.OnClientConnectedCallback += OnServerClientConnected;
             NetworkManager.Singleton.OnClientDisconnectCallback += OnServerClientDisconnected;
 
+            if (NetworkManager.Singleton.SceneManager != null)
+            {
+                NetworkManager.Singleton.SceneManager.OnLoadEventCompleted += OnNetworkSceneLoadedServer;
+            }
+
             foreach (var client in NetworkManager.Singleton.ConnectedClientsList)
             {
                 EnsurePlayerInLeaderboard(client.ClientId);
@@ -95,6 +128,11 @@ public class GameManager : NetworkBehaviour
             NetworkManager.Singleton.OnClientDisconnectCallback -= OnClientDisconnectLocal;
             NetworkManager.Singleton.OnClientConnectedCallback -= OnServerClientConnected;
             NetworkManager.Singleton.OnClientDisconnectCallback -= OnServerClientDisconnected;
+
+            if (NetworkManager.Singleton.SceneManager != null)
+            {
+                NetworkManager.Singleton.SceneManager.OnLoadEventCompleted -= OnNetworkSceneLoadedServer;
+            }
         }
 
         base.OnNetworkDespawn();
@@ -115,6 +153,12 @@ public class GameManager : NetworkBehaviour
     {
         if (!IsServer) return;
         EnsurePlayerInLeaderboard(clientId);
+
+        if (currentRound.Value > 0 && !eliminatedClientIds.Contains(clientId))
+        {
+            aliveClientIds.Add(clientId);
+            alivePlayersCount.Value = aliveClientIds.Count;
+        }
     }
 
     private void OnServerClientDisconnected(ulong clientId)
@@ -128,6 +172,31 @@ public class GameManager : NetworkBehaviour
                 leaderboard.RemoveAt(i);
                 break;
             }
+        }
+
+        aliveClientIds.Remove(clientId);
+        eliminatedClientIds.Remove(clientId);
+        alivePlayersCount.Value = aliveClientIds.Count;
+    }
+
+    private void OnNetworkSceneLoadedServer(
+        string sceneName,
+        LoadSceneMode loadSceneMode,
+        List<ulong> clientsCompleted,
+        List<ulong> clientsTimedOut)
+    {
+        if (!IsServer) return;
+
+        if (sceneName == lobbySceneName || sceneName == menuSceneName)
+        {
+            ResetEliminationTrackingServer();
+            return;
+        }
+
+        if (enableRoundEliminations && currentRound.Value > 0)
+        {
+            CalculateEliminationQuotaForCurrentRoundServer();
+            ApplyEliminatedStateToDeadPlayersServer();
         }
     }
 
@@ -187,6 +256,205 @@ public class GameManager : NetworkBehaviour
         // 2 jugadores -> 1 ronda, 3 jugadores -> 2 rondas, 4 jugadores -> 3 rondas...
         int rounds = playerCount - 1;
         return Mathf.Clamp(rounds, 1, maxRoundsCap);
+    }
+
+    private void BuildShuffledMinigameQueue()
+    {
+        shuffledMinigameQueue.Clear();
+        HashSet<string> uniqueScenes = new();
+
+        if (minigameScenes != null)
+        {
+            for (int i = 0; i < minigameScenes.Length; i++)
+            {
+                string scene = minigameScenes[i]?.Trim();
+                if (!string.IsNullOrEmpty(scene) && uniqueScenes.Add(scene))
+                {
+                    shuffledMinigameQueue.Add(scene);
+                }
+            }
+        }
+
+        // Barajado Fisher-Yates sin repeticiones
+        for (int i = shuffledMinigameQueue.Count - 1; i > 0; i--)
+        {
+            int j = UnityEngine.Random.Range(0, i + 1);
+            (shuffledMinigameQueue[i], shuffledMinigameQueue[j]) = (shuffledMinigameQueue[j], shuffledMinigameQueue[i]);
+        }
+    }
+
+    private void InitializeAlivePlayersForMatchServer()
+    {
+        aliveClientIds.Clear();
+        eliminatedClientIds.Clear();
+        eliminationsDoneThisRound = 0;
+
+        if (NetworkManager.Singleton != null)
+        {
+            foreach (var client in NetworkManager.Singleton.ConnectedClientsList)
+            {
+                aliveClientIds.Add(client.ClientId);
+            }
+        }
+
+        if (aliveClientIds.Count == 0)
+        {
+            PlayerController[] players = FindObjectsByType<PlayerController>(FindObjectsSortMode.None);
+            foreach (PlayerController p in players)
+            {
+                if (p != null && p.IsSpawned)
+                {
+                    aliveClientIds.Add(p.OwnerClientId);
+                }
+            }
+        }
+
+        alivePlayersCount.Value = aliveClientIds.Count;
+    }
+
+    private void CalculateEliminationQuotaForCurrentRoundServer()
+    {
+        eliminationsDoneThisRound = 0;
+
+        int alive = aliveClientIds.Count;
+        int roundsLeftIncludingCurrent = Mathf.Max(1, maxRounds.Value - currentRound.Value + 1);
+
+        if (alive <= 1)
+        {
+            eliminationsTargetThisRound.Value = 0;
+            return;
+        }
+
+        if (roundsLeftIncludingCurrent <= 1)
+        {
+            // Última ronda: deja 1 ganador
+            eliminationsTargetThisRound.Value = alive - 1;
+            return;
+        }
+
+        int desiredFinalists = Mathf.Clamp(targetFinalistsInLastRound, 1, alive);
+        float fractionRemaining = (float)(roundsLeftIncludingCurrent - 1) / roundsLeftIncludingCurrent;
+        int targetSurvivorsAfterRound = Mathf.Max(desiredFinalists, Mathf.RoundToInt(alive * fractionRemaining));
+        targetSurvivorsAfterRound = Mathf.Clamp(targetSurvivorsAfterRound, desiredFinalists, alive);
+
+        int toEliminate = Mathf.Max(0, alive - targetSurvivorsAfterRound);
+        eliminationsTargetThisRound.Value = Mathf.Min(toEliminate, alive - 1);
+    }
+
+    public bool IsPlayerEliminated(ulong clientId)
+    {
+        return enableRoundEliminations && eliminatedClientIds.Contains(clientId);
+    }
+
+    /// <summary>
+    /// Registra la eliminación de un jugador en la ronda actual.
+    /// Devuelve true si ya se alcanzó el cupo de eliminaciones de esta ronda.
+    /// </summary>
+    public bool RegisterPlayerEliminatedServer(PlayerController player)
+    {
+        if (!IsServer || !enableRoundEliminations || player == null) return false;
+
+        ulong id = player.OwnerClientId;
+        if (!aliveClientIds.Remove(id))
+        {
+            return HasReachedRoundEliminationQuota();
+        }
+
+        eliminatedClientIds.Add(id);
+        eliminationsDoneThisRound++;
+        alivePlayersCount.Value = aliveClientIds.Count;
+
+        MovePlayerToSpectatorServer(player);
+        return HasReachedRoundEliminationQuota();
+    }
+
+    /// <summary>
+    /// Completa las eliminaciones pendientes de la ronda si termina por tiempo o puntos,
+    /// priorizando los perdedores indicados y rellenando aleatoriamente si hace falta.
+    /// </summary>
+    public void EnforceRemainingEliminationsServer(List<ulong> priorityLosers = null)
+    {
+        if (!IsServer || !enableRoundEliminations) return;
+
+        int needed = EliminationsRemainingThisRound;
+        if (needed <= 0 || aliveClientIds.Count <= 1) return;
+
+        if (priorityLosers != null)
+        {
+            for (int i = 0; i < priorityLosers.Count && needed > 0 && aliveClientIds.Count > 1; i++)
+            {
+                ulong id = priorityLosers[i];
+                if (aliveClientIds.Contains(id))
+                {
+                    PlayerController p = FindPlayerByClientId(id);
+                    if (p != null)
+                    {
+                        RegisterPlayerEliminatedServer(p);
+                        needed--;
+                    }
+                }
+            }
+        }
+
+        List<ulong> candidates = new List<ulong>(aliveClientIds);
+        while (needed > 0 && candidates.Count > 1)
+        {
+            int idx = UnityEngine.Random.Range(0, candidates.Count);
+            ulong victimId = candidates[idx];
+            candidates.RemoveAt(idx);
+
+            PlayerController victim = FindPlayerByClientId(victimId);
+            if (victim != null)
+            {
+                RegisterPlayerEliminatedServer(victim);
+                needed--;
+            }
+        }
+    }
+
+    public bool HasReachedRoundEliminationQuota()
+    {
+        return aliveClientIds.Count <= 1 || eliminationsDoneThisRound >= eliminationsTargetThisRound.Value;
+    }
+
+    private void ApplyEliminatedStateToDeadPlayersServer()
+    {
+        PlayerController[] players = FindObjectsByType<PlayerController>(FindObjectsSortMode.None);
+        foreach (PlayerController p in players)
+        {
+            if (p != null && p.IsSpawned && eliminatedClientIds.Contains(p.OwnerClientId))
+            {
+                MovePlayerToSpectatorServer(p);
+            }
+        }
+    }
+
+    private void MovePlayerToSpectatorServer(PlayerController player)
+    {
+        if (player == null) return;
+        player.TeleportToServer(player.transform.position + spectatorOffset, player.transform.rotation);
+    }
+
+    private void ResetEliminationTrackingServer()
+    {
+        aliveClientIds.Clear();
+        eliminatedClientIds.Clear();
+        eliminationsDoneThisRound = 0;
+        alivePlayersCount.Value = 0;
+        eliminationsTargetThisRound.Value = 0;
+    }
+
+    private PlayerController FindPlayerByClientId(ulong clientId)
+    {
+        PlayerController[] players = FindObjectsByType<PlayerController>(FindObjectsSortMode.None);
+        foreach (PlayerController p in players)
+        {
+            if (p != null && p.IsSpawned && p.OwnerClientId == clientId)
+            {
+                return p;
+            }
+        }
+        return null;
     }
 
     public void ResetAllReadyStatesServer()
@@ -252,20 +520,47 @@ public class GameManager : NetworkBehaviour
         {
             int connectedCount = NetworkManager.Singleton.ConnectedClients.Count;
             maxRounds.Value = CalculateRoundsForPlayerCount(connectedCount);
+            BuildShuffledMinigameQueue();
+            InitializeAlivePlayersForMatchServer();
             Debug.Log($"Jugadores conectados: {connectedCount} -> Rondas configuradas: {maxRounds.Value}");
         }
 
-        currentRound.Value += 1;
-        int randomIndex = UnityEngine.Random.Range(0, minigameScenes.Length);
-        string selectedScene = minigameScenes[randomIndex];
+        if (shuffledMinigameQueue.Count == 0)
+        {
+            BuildShuffledMinigameQueue();
+        }
 
-        Debug.Log($"Ronda {currentRound.Value}/{maxRounds.Value} -> Cargando minijuego: {selectedScene}");
+        if (shuffledMinigameQueue.Count == 0)
+        {
+            Debug.LogError("No hay escenas válidas en minigameScenes tras filtrar vacíos/duplicados.");
+            return;
+        }
+
+        currentRound.Value += 1;
+
+        // Extrae el siguiente minijuego aleatoriamente sin repetir en la partida actual
+        int randomIndex = UnityEngine.Random.Range(0, shuffledMinigameQueue.Count);
+        string selectedScene = shuffledMinigameQueue[randomIndex];
+        shuffledMinigameQueue.RemoveAt(randomIndex);
+
+        if (enableRoundEliminations)
+        {
+            CalculateEliminationQuotaForCurrentRoundServer();
+        }
+
+        Debug.Log($"Ronda {currentRound.Value}/{maxRounds.Value} -> Cargando minijuego: {selectedScene} (Eliminaciones objetivo: {eliminationsTargetThisRound.Value})");
         LoadSceneServer(selectedScene);
     }
 
     public void OnMinigameFinishedServer()
     {
         if (!IsServer) return;
+
+        if (enableRoundEliminations && aliveClientIds.Count <= 1)
+        {
+            ReturnToLobby();
+            return;
+        }
 
         if (currentRound.Value >= maxRounds.Value)
         {
@@ -282,6 +577,8 @@ public class GameManager : NetworkBehaviour
         if (!IsServer) return;
 
         currentRound.Value = 0;
+        shuffledMinigameQueue.Clear();
+        ResetEliminationTrackingServer();
         ResetAllReadyStatesServer();
         Debug.Log(lobbySceneName);
         LoadSceneServer(lobbySceneName);

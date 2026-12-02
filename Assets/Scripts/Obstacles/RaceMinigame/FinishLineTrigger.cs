@@ -14,6 +14,7 @@ public class FinishLineTrigger : MonoBehaviour
     {
         // Solo el servidor valida la meta para evitar trampas o duplicados
         if (NetworkManager.Singleton == null || !NetworkManager.Singleton.IsServer) return;
+        if (RaceMinigameMode.Instance == null || RaceMinigameMode.Instance.IsRaceFinished) return;
 
         PlayerController player = other.GetComponent<PlayerController>();
         if (player == null)
@@ -21,9 +22,11 @@ public class FinishLineTrigger : MonoBehaviour
             player = other.GetComponentInParent<PlayerController>();
         }
 
-        if (player != null && RaceMinigameMode.Instance != null)
-        {
-            RaceMinigameMode.Instance.PlayerCrossedFinishServer(player.OwnerClientId);
-        }
+        if (player == null || !player.IsSpawned || player.IsDeadOrRespawning) return;
+
+        if (GameManager.Instance != null && GameManager.Instance.IsPlayerEliminated(player.OwnerClientId))
+            return;
+
+        RaceMinigameMode.Instance.PlayerCrossedFinishServer(player.OwnerClientId);
     }
 }

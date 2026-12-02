@@ -39,6 +39,10 @@ public class PlayerController : NetworkBehaviour
     public AudioSource audioSource;
     public AudioClip jumpClip;
 
+    [Header("Colores de Nombre por Equipo")]
+    [SerializeField] private Color teamAColor = new Color(0.25f, 0.6f, 1f, 1f);
+    [SerializeField] private Color teamBColor = new Color(1f, 0.3f, 0.3f, 1f);
+
     [Header("Configuración de Disparo")]
     [SerializeField] private GameObject projectilePrefab;
     [SerializeField] private Transform firePoint;
@@ -47,6 +51,8 @@ public class PlayerController : NetworkBehaviour
     private Material playerMaterialInstance;
     private Rigidbody rb;
     private bool materialAppliedPendingManager;
+    private Color defaultNameColor = Color.white;
+    private bool hasCachedDefaultNameColor;
 
     private Vector3 inputVector;
     private Vector3 lastSentInput;
@@ -89,7 +95,7 @@ public class PlayerController : NetworkBehaviour
     );
 
     private readonly NetworkVariable<int> playerTeam = new(
-        0,
+        -1,
         NetworkVariableReadPermission.Everyone,
         NetworkVariableWritePermission.Server
     );
@@ -140,6 +146,12 @@ public class PlayerController : NetworkBehaviour
             animBridge = GetComponentInChildren<PlayerAnimatorBridge>(true);
         }
 
+        if (userName != null && !hasCachedDefaultNameColor)
+        {
+            defaultNameColor = userName.color;
+            hasCachedDefaultNameColor = true;
+        }
+
         RefreshVisualRenderer();
     }
 
@@ -182,6 +194,7 @@ public class PlayerController : NetworkBehaviour
 
         playerMaterialIndex.OnValueChanged += OnMaterialIndexChanged;
         playerName.OnValueChanged += OnNameChanged;
+        playerTeam.OnValueChanged += OnTeamChanged;
         isStunnedNet.OnValueChanged += OnStunnedChanged;
 
         if (animBridge != null)
@@ -206,6 +219,7 @@ public class PlayerController : NetworkBehaviour
                 NetworkManager.Singleton.SceneManager.OnLoadEventCompleted += OnSceneLoadedServer;
             }
 
+            RefreshTeamFromActiveModeServer();
             PlaceAtSpawnPointServer();
         }
         else
@@ -215,7 +229,13 @@ public class PlayerController : NetworkBehaviour
 
         if (userName != null)
         {
+            if (!hasCachedDefaultNameColor)
+            {
+                defaultNameColor = userName.color;
+                hasCachedDefaultNameColor = true;
+            }
             userName.text = playerName.Value.ToString();
+            ApplyTeamNameColor(playerTeam.Value);
         }
 
         if (IsOwner)
@@ -232,6 +252,7 @@ public class PlayerController : NetworkBehaviour
     {
         playerMaterialIndex.OnValueChanged -= OnMaterialIndexChanged;
         playerName.OnValueChanged -= OnNameChanged;
+        playerTeam.OnValueChanged -= OnTeamChanged;
         isStunnedNet.OnValueChanged -= OnStunnedChanged;
 
         if (IsServer)
@@ -280,7 +301,61 @@ public class PlayerController : NetworkBehaviour
 
         RefreshPauseReference(resetPauseState: true);
         ResetForNewMinigameServer();
+        RefreshTeamFromActiveModeServer();
         PlaceAtSpawnPointServer();
+    }
+
+    public void RefreshTeamFromActiveModeServer()
+    {
+        if (!IsServer) return;
+
+        int resolvedTeam = -1;
+
+        if (CaptureFlagMode.Instance != null)
+        {
+            resolvedTeam = CaptureFlagMode.Instance.GetPlayerTeam(OwnerClientId);
+        }
+        else if (FootballMode.Instance != null)
+        {
+            resolvedTeam = FootballMode.Instance.GetPlayerTeam(OwnerClientId);
+        }
+
+        playerTeam.Value = resolvedTeam;
+    }
+
+    public void SetPlayerTeamServer(int teamId)
+    {
+        if (!IsServer) return;
+        playerTeam.Value = teamId;
+    }
+
+    private void OnTeamChanged(int previousValue, int newValue)
+    {
+        ApplyTeamNameColor(newValue);
+    }
+
+    private void ApplyTeamNameColor(int teamId)
+    {
+        if (userName == null) return;
+
+        if (!hasCachedDefaultNameColor)
+        {
+            defaultNameColor = userName.color;
+            hasCachedDefaultNameColor = true;
+        }
+
+        if (teamId == 0)
+        {
+            userName.color = teamAColor;
+        }
+        else if (teamId == 1)
+        {
+            userName.color = teamBColor;
+        }
+        else
+        {
+            userName.color = defaultNameColor;
+        }
     }
 
     public void SetCheckpointServer(Vector3 position, Quaternion rotation)
@@ -449,6 +524,7 @@ public class PlayerController : NetworkBehaviour
         if (visible)
         {
             ApplyMaterial(playerMaterialIndex.Value);
+            ApplyTeamNameColor(playerTeam.Value);
         }
     }
 
@@ -464,14 +540,15 @@ public class PlayerController : NetworkBehaviour
     {
         if (!IsServer) return;
 
+        RefreshTeamFromActiveModeServer();
+
         SceneSpawnPoints spawnContainer = FindFirstObjectByType<SceneSpawnPoints>();
         if (spawnContainer == null) return;
 
         Transform[] sourceArray = spawnContainer.spawnPoints;
-        if (CaptureFlagMode.Instance != null)
+        if (playerTeam.Value >= 0)
         {
-            int teamId = CaptureFlagMode.Instance.GetPlayerTeam(OwnerClientId);
-            sourceArray = spawnContainer.GetSpawnsForTeam(teamId);
+            sourceArray = spawnContainer.GetSpawnsForTeam(playerTeam.Value);
         }
 
         if (sourceArray == null || sourceArray.Length == 0) return;
@@ -566,6 +643,17 @@ public class PlayerController : NetworkBehaviour
         }
     }
 
+    private bool IsMinigameCountdownActive()
+    {
+        if (HexagoniaMode.Instance != null && HexagoniaMode.Instance.IsCountdownActive)
+            return true;
+
+        if (MinigameIntroOverlay.Instance != null && MinigameIntroOverlay.Instance.IsCountdownActive)
+            return true;
+
+        return false;
+    }
+
     private void Update()
     {
         if (materialAppliedPendingManager && GetColorSelectionManager() != null)
@@ -577,7 +665,7 @@ public class PlayerController : NetworkBehaviour
 
         HandleCursorOnClick();
 
-        if (HexagoniaMode.Instance != null && HexagoniaMode.Instance.IsCountdownActive)
+        if (IsMinigameCountdownActive())
         {
             SendInputIfChanged(Vector3.zero);
             return;
@@ -792,7 +880,7 @@ public class PlayerController : NetworkBehaviour
     [Rpc(SendTo.Server, InvokePermission = RpcInvokePermission.Everyone)]
     private void SubmitInputServerRpc(Vector3 newInput)
     {
-        if (HexagoniaMode.Instance != null && HexagoniaMode.Instance.IsCountdownActive)
+        if (IsMinigameCountdownActive())
         {
             inputVector = Vector3.zero;
             return;
@@ -810,7 +898,7 @@ public class PlayerController : NetworkBehaviour
     [Rpc(SendTo.Server, InvokePermission = RpcInvokePermission.Everyone)]
     private void RequestJumpServerRpc()
     {
-        if (HexagoniaMode.Instance != null && HexagoniaMode.Instance.IsCountdownActive) return;
+        if (IsMinigameCountdownActive()) return;
         if (rb == null || isDeadOrRespawning || stunTimer > 0f) return;
 
         if (isGrounded || coyoteTimer > 0f)
@@ -843,9 +931,7 @@ public class PlayerController : NetworkBehaviour
 
         Collider[] hits = Physics.OverlapSphere(hitCenter, meleeRadius, ~0, QueryTriggerInteraction.Collide);
 
-        int attackerTeam = CaptureFlagMode.Instance != null
-            ? CaptureFlagMode.Instance.GetPlayerTeam(OwnerClientId)
-            : -1;
+        int attackerTeam = playerTeam.Value;
 
         HashSet<PlayerController> hitTargets = new HashSet<PlayerController>();
 
@@ -863,11 +949,8 @@ public class PlayerController : NetworkBehaviour
             if (!hitTargets.Add(target))
                 continue;
 
-            if (CaptureFlagMode.Instance != null)
-            {
-                int targetTeam = CaptureFlagMode.Instance.GetPlayerTeam(target.OwnerClientId);
-                if (attackerTeam == targetTeam) continue;
-            }
+            if (attackerTeam >= 0 && attackerTeam == target.playerTeam.Value)
+                continue;
 
             Vector3 pushDir = target.transform.position - transform.position;
             pushDir.y = 0f;
@@ -1078,6 +1161,8 @@ public class PlayerController : NetworkBehaviour
         isGrounded = false;
         isGroundedNet.Value = false;
         coyoteTimer = 0f;
+
+        RefreshTeamFromActiveModeServer();
 
         if (rb != null)
         {
