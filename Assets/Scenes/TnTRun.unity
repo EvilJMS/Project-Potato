@@ -141138,6 +141138,14 @@ PrefabInstance:
       propertyPath: m_LocalEulerAnglesHint.z
       value: 0
       objectReference: {fileID: 0}
+    - target: {fileID: 1338874183589393385, guid: 9657047d4a85dc149a606ba40fb46253, type: 3}
+      propertyPath: 'm_Materials.Array.data[0]'
+      value: 
+      objectReference: {fileID: 2100000, guid: 85ef5b83a230f1248872a3006c05011f, type: 2}
+    - target: {fileID: 2558504952742019792, guid: 9657047d4a85dc149a606ba40fb46253, type: 3}
+      propertyPath: 'm_Materials.Array.data[0]'
+      value: 
+      objectReference: {fileID: 2100000, guid: 85ef5b83a230f1248872a3006c05011f, type: 2}
     - target: {fileID: 6865966672303102660, guid: 9657047d4a85dc149a606ba40fb46253, type: 3}
       propertyPath: m_InScenePlaced
       value: 1
@@ -141150,6 +141158,14 @@ PrefabInstance:
       propertyPath: SceneMigrationSynchronization
       value: 0
       objectReference: {fileID: 0}
+    - target: {fileID: 7371932551460988478, guid: 9657047d4a85dc149a606ba40fb46253, type: 3}
+      propertyPath: 'm_Materials.Array.data[0]'
+      value: 
+      objectReference: {fileID: 2100000, guid: 85ef5b83a230f1248872a3006c05011f, type: 2}
+    - target: {fileID: 8224620728312035414, guid: 9657047d4a85dc149a606ba40fb46253, type: 3}
+      propertyPath: 'm_Materials.Array.data[0]'
+      value: 
+      objectReference: {fileID: 2100000, guid: 85ef5b83a230f1248872a3006c05011f, type: 2}
     m_RemovedComponents: []
     m_RemovedGameObjects:
     - {fileID: 1304230727474845820, guid: 9657047d4a85dc149a606ba40fb46253, type: 3}
