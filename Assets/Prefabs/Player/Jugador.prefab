@@ -25,7 +25,7 @@ Transform:
   m_GameObject: {fileID: 369091856664605652}
   serializedVersion: 2
   m_LocalRotation: {x: 0, y: 0, z: 0, w: 1}
-  m_LocalPosition: {x: 0.115, y: -0.353, z: 0.134}
+  m_LocalPosition: {x: 0.01, y: 0.02, z: 0.134}
   m_LocalScale: {x: 1, y: 1, z: 1}
   m_ConstrainProportionsScale: 0
   m_Children: []
@@ -264,10 +264,10 @@ CapsuleCollider:
   m_ProvidesContacts: 0
   m_Enabled: 1
   serializedVersion: 2
-  m_Radius: 0.6710545
-  m_Height: 2.2415538
+  m_Radius: 0.43598896
+  m_Height: 2.1377344
   m_Direction: 1
-  m_Center: {x: 0.13846636, y: 0.7275982, z: 0.28328562}
+  m_Center: {x: 0.034576774, y: 1.0481701, z: 0.040104687}
 --- !u!54 &1383343158956927002
 Rigidbody:
   m_ObjectHideFlags: 0
@@ -307,7 +307,7 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: d5a57f767e5e46a458fc5d3c628d0cbb, type: 3}
   m_Name: 
   m_EditorClassIdentifier: Unity.Netcode.Runtime::Unity.Netcode.NetworkObject
-  GlobalObjectIdHash: 3271243303
+  GlobalObjectIdHash: 307171944
   InScenePlacedSourceGlobalObjectIdHash: 0
   m_InScenePlacedDisabledByDefault: 0
   DeferredDespawnTick: 0
@@ -421,6 +421,7 @@ MonoBehaviour:
   panel: {fileID: 0}
   menuManager: {fileID: 0}
   colorSelectionManager: {fileID: 0}
+  modelRoot: {fileID: 6490663803566886137}
   audioSource: {fileID: 6106836677893978804}
   jumpClip: {fileID: 8300000, guid: dc36e98614cdcae4c9197208353013c9, type: 3}
   projectilePrefab: {fileID: 8165214578518314056, guid: 7752a033a74eb0b4faf30b366c9595b5, type: 3}
@@ -587,7 +588,7 @@ MonoBehaviour:
   ShowTopMostFoldoutHeaderGroup: 1
   animator: {fileID: 7235139842011372260}
   networkAnimator: {fileID: 310830882609443387}
-  characterController: {fileID: 0}
+  playerController: {fileID: 0}
   rb: {fileID: 1383343158956927002}
   groundCheck: {fileID: 2395669741799220828}
   groundCheckRadius: 0.25
@@ -595,6 +596,7 @@ MonoBehaviour:
     serializedVersion: 2
     m_Bits: 4294967295
   moveThreshold: 0.1
+  autoTriggerJumpOnAirborne: 0
 --- !u!1001 &6744634304685042450
 PrefabInstance:
   m_ObjectHideFlags: 0

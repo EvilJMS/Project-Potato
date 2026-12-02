@@ -30,11 +30,12 @@ public class PlayerController : NetworkBehaviour
     [SerializeField] private AudioClip meleeSwingClip;
     [SerializeField] private Color meleeVisualColor = new Color(1f, 0.45f, 0.1f, 0.65f);
 
-    [Header("Referencias UI y Audio")]
+    [Header("Referencias UI, Modelo y Audio")]
     public TextMeshProUGUI userName;
     public GameObject panel;
     public GameObject menuManager;
     public ColorSelectionManager colorSelectionManager;
+    [SerializeField] private Transform modelRoot;
     public AudioSource audioSource;
     public AudioClip jumpClip;
 
@@ -45,6 +46,7 @@ public class PlayerController : NetworkBehaviour
     private Renderer playerRenderer;
     private Material playerMaterialInstance;
     private Rigidbody rb;
+    private bool materialAppliedPendingManager;
 
     private Vector3 inputVector;
     private Vector3 lastSentInput;
@@ -135,13 +137,34 @@ public class PlayerController : NetworkBehaviour
         animBridge = GetComponent<PlayerAnimatorBridge>();
         if (animBridge == null)
         {
-            animBridge = GetComponentInChildren<PlayerAnimatorBridge>();
+            animBridge = GetComponentInChildren<PlayerAnimatorBridge>(true);
         }
 
-        playerRenderer = GetComponent<Renderer>();
+        RefreshVisualRenderer();
+    }
+
+    private void RefreshVisualRenderer()
+    {
+        if (modelRoot != null)
+        {
+            playerRenderer = modelRoot.GetComponentInChildren<Renderer>(true);
+        }
+
         if (playerRenderer == null)
         {
-            playerRenderer = GetComponentInChildren<Renderer>();
+            foreach (Renderer r in GetComponentsInChildren<Renderer>(true))
+            {
+                if (r.gameObject != gameObject)
+                {
+                    playerRenderer = r;
+                    break;
+                }
+            }
+        }
+
+        if (playerRenderer == null)
+        {
+            playerRenderer = GetComponent<Renderer>();
         }
 
         if (playerRenderer != null)
@@ -154,8 +177,8 @@ public class PlayerController : NetworkBehaviour
     {
         base.OnNetworkSpawn();
 
-        panel = GameObject.FindGameObjectWithTag("PanelPausa");
-        menuManager = panel;
+        RefreshVisualRenderer();
+        RefreshPauseReference(resetPauseState: true);
 
         playerMaterialIndex.OnValueChanged += OnMaterialIndexChanged;
         playerName.OnValueChanged += OnNameChanged;
@@ -171,11 +194,11 @@ public class PlayerController : NetworkBehaviour
             if (rb != null) rb.isKinematic = false;
 
             ColorSelectionManager colorMgr = GetColorSelectionManager();
-
-            playerMaterialIndex.Value = colorMgr != null
+            int assignedIndex = colorMgr != null
                 ? colorMgr.AssignFirstAvailableMaterialIndexServer(OwnerClientId)
                 : 0;
 
+            playerMaterialIndex.Value = assignedIndex;
             playerName.Value = $"Player_{OwnerClientId}";
 
             if (NetworkManager.Singleton != null && NetworkManager.Singleton.SceneManager != null)
@@ -255,6 +278,7 @@ public class PlayerController : NetworkBehaviour
     {
         if (!IsServer) return;
 
+        RefreshPauseReference(resetPauseState: true);
         ResetForNewMinigameServer();
         PlaceAtSpawnPointServer();
     }
@@ -413,6 +437,7 @@ public class PlayerController : NetworkBehaviour
     [Rpc(SendTo.ClientsAndHost)]
     private void SetPlayerVisualsVisibleClientRpc(bool visible)
     {
+        RefreshVisualRenderer();
         if (playerRenderer != null)
         {
             playerRenderer.enabled = visible;
@@ -420,6 +445,10 @@ public class PlayerController : NetworkBehaviour
         if (userName != null)
         {
             userName.gameObject.SetActive(visible);
+        }
+        if (visible)
+        {
+            ApplyMaterial(playerMaterialIndex.Value);
         }
     }
 
@@ -539,9 +568,14 @@ public class PlayerController : NetworkBehaviour
 
     private void Update()
     {
+        if (materialAppliedPendingManager && GetColorSelectionManager() != null)
+        {
+            ApplyMaterial(playerMaterialIndex.Value);
+        }
+
         if (!IsOwner) return;
 
-        HandlePauseAndCursorInput();
+        HandleCursorOnClick();
 
         if (HexagoniaMode.Instance != null && HexagoniaMode.Instance.IsCountdownActive)
         {
@@ -596,18 +630,8 @@ public class PlayerController : NetworkBehaviour
         SendInputIfChanged(desiredMove);
     }
 
-    private void HandlePauseAndCursorInput()
+    private void HandleCursorOnClick()
     {
-        if (Keyboard.current != null && Keyboard.current.escapeKey.wasPressedThisFrame)
-        {
-            PausaManager pause = GetPauseManager();
-            Debug.Log(pause);
-            if (pause != null) pause.activePausa();
-
-            Cursor.lockState = CursorLockMode.None;
-            Cursor.visible = true;
-        }
-
         if (Mouse.current != null && Mouse.current.leftButton.wasPressedThisFrame)
         {
             bool overUi = UnityEngine.EventSystems.EventSystem.current != null &&
@@ -616,7 +640,10 @@ public class PlayerController : NetworkBehaviour
             if (!overUi)
             {
                 PausaManager pause = GetPauseManager();
-                if (pause != null) pause.desactivePausa();
+                if (pause != null && pause.IsPaused)
+                {
+                    pause.DesactivePausa();
+                }
 
                 Cursor.lockState = CursorLockMode.Locked;
                 Cursor.visible = false;
@@ -624,13 +651,41 @@ public class PlayerController : NetworkBehaviour
         }
     }
 
+    private void RefreshPauseReference(bool resetPauseState)
+    {
+        panel = null;
+        menuManager = null;
+
+        PausaManager pause = GetPauseManager();
+        if (pause != null && resetPauseState)
+        {
+            pause.DesactivePausa();
+        }
+    }
+
     private PausaManager GetPauseManager()
     {
+        if (PausaManager.Instance != null)
+        {
+            menuManager = PausaManager.Instance.gameObject;
+            panel = PausaManager.Instance.panel;
+            return PausaManager.Instance;
+        }
+
         if (menuManager == null)
         {
-            menuManager = GameObject.FindGameObjectWithTag("PanelPausa");
-            Debug.Log(menuManager);
+            Transform[] allTransforms = FindObjectsByType<Transform>(FindObjectsInactive.Include, FindObjectsSortMode.None);
+            foreach (Transform t in allTransforms)
+            {
+                if (t.CompareTag("PanelPausa"))
+                {
+                    panel = t.gameObject;
+                    menuManager = panel;
+                    break;
+                }
+            }
         }
+
         return menuManager != null ? menuManager.GetComponent<PausaManager>() : null;
     }
 
@@ -1037,7 +1092,15 @@ public class PlayerController : NetworkBehaviour
     public void SetMaterialIndexFromServer(int index)
     {
         if (!IsServer) return;
-        playerMaterialIndex.Value = index;
+
+        if (playerMaterialIndex.Value == index)
+        {
+            ApplyMaterial(index);
+        }
+        else
+        {
+            playerMaterialIndex.Value = index;
+        }
     }
 
     private void OnMaterialIndexChanged(int previousValue, int newValue)
@@ -1047,6 +1110,7 @@ public class PlayerController : NetworkBehaviour
 
     private void ApplyMaterial(int index)
     {
+        RefreshVisualRenderer();
         if (playerRenderer == null) return;
 
         ColorSelectionManager colorMgr = GetColorSelectionManager();
@@ -1054,9 +1118,14 @@ public class PlayerController : NetworkBehaviour
         {
             if (colorMgr.materials[index] != null)
             {
-                playerRenderer.material = colorMgr.materials[index];
+                playerRenderer.sharedMaterial = colorMgr.materials[index];
+                playerMaterialInstance = playerRenderer.material;
+                materialAppliedPendingManager = false;
+                return;
             }
         }
+
+        materialAppliedPendingManager = true;
     }
 
     private ColorSelectionManager GetColorSelectionManager()

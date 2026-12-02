@@ -1,33 +1,24 @@
 using UnityEngine;
 using UnityEngine.InputSystem;
-using UnityEngine.SceneManagement;
 
 public class PausaManager : MonoBehaviour
 {
     public static PausaManager Instance { get; private set; }
 
     [Header("UI de Pausa")]
-    public GameObject panel;
-    [SerializeField] private bool persistAcrossScenes = true;
+    [SerializeField] public GameObject panel;
 
     public bool IsPaused => panel != null && panel.activeSelf;
 
     private void Awake()
     {
-        if (Instance != null && Instance != this)
-        {
-            Destroy(gameObject);
-            return;
-        }
-
         Instance = this;
+        Time.timeScale = 1f;
 
-        if (persistAcrossScenes)
+        if (panel != null)
         {
-            DontDestroyOnLoad(gameObject);
+            panel.SetActive(false);
         }
-
-        SceneManager.sceneLoaded += OnSceneLoaded;
     }
 
     private void OnDestroy()
@@ -36,78 +27,51 @@ public class PausaManager : MonoBehaviour
         {
             Instance = null;
         }
-
-        SceneManager.sceneLoaded -= OnSceneLoaded;
+        Time.timeScale = 1f;
     }
 
-    private void Start()
+    private void Update()
     {
-        ResolvePanelForCurrentScene(forceHide: true);
-    }
-
-    private void OnSceneLoaded(Scene scene, LoadSceneMode mode)
-    {
-        ResolvePanelForCurrentScene(forceHide: true);
-    }
-
-    private void ResolvePanelForCurrentScene(bool forceHide)
-    {
-        // Si panel es null o fue destruido al cambiar de escena, intentamos localizarlo
-        if (panel == null)
+        if (Keyboard.current != null && Keyboard.current.escapeKey.wasPressedThisFrame)
         {
-            // Busca cualquier GameObject con tag "PanelPausa" incluso si está desactivado en la escena
-            Transform[] allTransforms = FindObjectsByType<Transform>(FindObjectsInactive.Include, FindObjectsSortMode.None);
-            foreach (Transform t in allTransforms)
-            {
-                if (t.CompareTag("PanelPausa"))
-                {
-                    panel = t.gameObject;
-                    break;
-                }
-            }
-        }
-
-        if (panel != null && forceHide)
-        {
-            panel.SetActive(false);
+            TogglePausa();
         }
     }
-
-    
 
     public void TogglePausa()
     {
         if (panel == null)
         {
-            ResolvePanelForCurrentScene(forceHide: false);
-            if (panel == null)
-            {
-                Debug.LogWarning("[PausaManager] No se encontró ningún panel de pausa.");
-                return;
-            }
+            Debug.LogWarning("[PausaManager] Asigna el 'Panel' en el Inspector.");
+            return;
         }
 
         if (panel.activeSelf)
         {
-            Debug.Log("Entro aqui pelotudo");
-            desactivePausa();
+            Debug.Log("[PausaManager] Desactivando pausa.");
+            DesactivePausa();
         }
         else
         {
-            activePausa();
+            Debug.Log("[PausaManager] Activando pausa.");
+            ActivePausa();
         }
     }
 
-    public void activePausa()
+    public void ActivePausa()
     {
         if (panel == null) return;
-        Debug.Log(panel);
         panel.SetActive(true);
+        Cursor.lockState = CursorLockMode.None;
+        Cursor.visible = true;
     }
 
-    public void desactivePausa()
+    public void DesactivePausa()
     {
         if (panel == null) return;
         panel.SetActive(false);
+        Time.timeScale = 1f;
+        Cursor.lockState = CursorLockMode.Locked;
+        Cursor.visible = false;
     }
 }
