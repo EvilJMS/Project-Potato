@@ -1,11 +1,20 @@
 using System.Collections;
 using System.Collections.Generic;
+using TMPro;
 using Unity.Netcode;
 using UnityEngine;
 using UnityEngine.SceneManagement;
 
 public class FootballMode : NetworkBehaviour
 {
+    [Header("Efectos de Gol")]
+    [SerializeField] private ParticleSystem goalParticlesPrefab;
+    [Header("Textos de Gol en Porterías")]
+    [SerializeField] private TextMeshPro goalTextTeamA; // Texto en la portería donde marca el Equipo A
+    [SerializeField] private TextMeshPro goalTextTeamB;
+    [SerializeField] private Collider goalAreaA; // Arrastra aquí el Collider/Trigger de la portería A
+    [SerializeField] private Collider goalAreaB; // Arrastra aquí el Collider/Trigger de la portería B
+    [SerializeField] private float textHeightOffset = 2f;
     public static FootballMode Instance { get; private set; }
 
     [Header("Reglas de Partido")]
@@ -304,7 +313,7 @@ public class FootballMode : NetworkBehaviour
         yield return new WaitForSeconds(resetDelayAfterGoal);
 
         ResetBallToCenterServer();
-        //RespawnAllPlayersServer();
+        RespawnAllPlayersServer();
 
         isResettingGoal = false;
         goalResetRoutine = null;
@@ -373,7 +382,7 @@ public class FootballMode : NetworkBehaviour
         {
             if (kvp.Value == winningTeam && GameManager.Instance != null)
             {
-                GameManager.Instance.AddScore(kvp.Key, pointsPerWin);
+                //GameManager.Instance.AddScore(kvp.Key, pointsPerWin);
             }
             else if (kvp.Value == losingTeam)
             {
@@ -399,10 +408,63 @@ public class FootballMode : NetworkBehaviour
     [Rpc(SendTo.ClientsAndHost)]
     private void OnGoalScoredClientRpc(int scoringTeam, int scoreA, int scoreB)
     {
+        if (goalParticlesPrefab == null) return;
+
+        // 1. Calculamos dónde poner las partículas (en la posición actual de la pelota)
+        Vector3 spawnPos = giantBall != null ? giantBall.transform.position : Vector3.zero;
+
+        // 2. Creamos las partículas en la escena
+        ParticleSystem particles = Instantiate(goalParticlesPrefab, spawnPos, Quaternion.identity);
+        particles.Play();
+
+        // Elegimos qué texto encender según el equipo que anotó
+        TextMeshPro targetText = scoringTeam == 0 ? goalTextTeamA : goalTextTeamB;
+
+        if (targetText != null)
+        {
+            StartCoroutine(ShowGoalInNetRoutine(targetText, scoringTeam));
+        }
+
+        // 3. Eliminamos el objeto de la escena a los 3 segundos para no llenar la memoria
+        Destroy(particles.gameObject, 3f);
     }
 
     [Rpc(SendTo.ClientsAndHost)]
     private void OnMatchFinishedClientRpc(int winningTeam, int scoreA, int scoreB)
     {
+    }
+
+    private IEnumerator ShowGoalInNetRoutine(TextMeshPro goalText, int scoringTeam)
+    {
+        // 1. Elegimos el collider de la portería correspondiente
+        Collider targetGoal = scoringTeam == 0 ? goalAreaA : goalAreaB;
+
+        if (targetGoal != null)
+        {
+            // 2. Calculamos el centro geométrico exacto de la portería + altura extra
+            Vector3 centerPos = targetGoal.bounds.center + Vector3.up * textHeightOffset;
+            goalText.transform.position = centerPos;
+
+            // 3. Orientamos el texto mirando hacia el centro del campo (0, centerPos.y, 0)
+            // Nota: TextMeshPro 3D mira hacia su eje Z negativo, por eso invertimos la dirección
+            Vector3 lookDir = centerPos - new Vector3(0f, centerPos.y, 0f);
+            if (lookDir != Vector3.zero)
+            {
+                goalText.transform.rotation = Quaternion.LookRotation(lookDir);
+            }
+        }
+
+        // 4. Forzamos el centrado interno de la caja de texto
+        goalText.alignment = TextAlignmentOptions.Center;
+        goalText.rectTransform.pivot = new Vector2(0.5f, 0.5f);
+
+        // 5. Configuramos mensaje, color y lo mostramos
+        goalText.text = "¡GOL!";
+        goalText.color = scoringTeam == 0 ? Color.cyan : Color.red;
+        goalText.gameObject.SetActive(true);
+
+        yield return new WaitForSeconds(resetDelayAfterGoal);
+
+        goalText.gameObject.SetActive(false);
     }
 }

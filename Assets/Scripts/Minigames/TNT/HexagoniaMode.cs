@@ -14,10 +14,12 @@ public class HexagoniaMode : NetworkBehaviour
     [Header("Plataformas de Salida y Cuenta Atrás")]
     [SerializeField] private StartCountdownPlatform[] startPlatforms;
     [SerializeField] private float startCountdownDuration = 3f;
+    [SerializeField] private float introSpawnGraceSeconds = 0.5f;
+
     public float StartCountdownDuration => startCountdownDuration;
 
     private readonly NetworkVariable<bool> isCountdownActive = new(
-        true,
+        false,
         NetworkVariableReadPermission.Everyone,
         NetworkVariableWritePermission.Server
     );
@@ -93,7 +95,7 @@ public class HexagoniaMode : NetworkBehaviour
             alivePlayers.Clear();
             isMatchOver = false;
             winnerClientId = ulong.MaxValue;
-            isCountdownActive.Value = true;
+            isCountdownActive.Value = false;
             countdownEndServerTime.Value = 0.0;
 
             if (NetworkManager.Singleton != null)
@@ -156,13 +158,28 @@ public class HexagoniaMode : NetworkBehaviour
             }
         }
 
-        StartPlatformCountdownClientRpc(playerCount, startCountdownDuration);
+        // 1) Esperar a que spawnee (si aplica) y termine la cuenta atrás de la intro
+        float graceTimer = 0f;
+        while (MinigameIntroOverlay.Instance == null && graceTimer < introSpawnGraceSeconds)
+        {
+            graceTimer += Time.deltaTime;
+            yield return null;
+        }
 
+        while (MinigameIntroOverlay.Instance != null && MinigameIntroOverlay.Instance.IsCountdownActive)
+        {
+            yield return null;
+        }
+
+        // 2) Cuenta atrás única: arranca el HUD y las plataformas a la vez
         double endTime = NetworkManager.Singleton != null
             ? NetworkManager.Singleton.ServerTime.Time + startCountdownDuration
             : Time.time + startCountdownDuration;
 
         countdownEndServerTime.Value = endTime;
+        isCountdownActive.Value = true;
+
+        StartPlatformCountdownClientRpc(playerCount, startCountdownDuration);
 
         while (NetworkManager.Singleton != null && NetworkManager.Singleton.ServerTime.Time < endTime)
         {
@@ -271,7 +288,6 @@ public class HexagoniaMode : NetworkBehaviour
     {
         if (!IsServer || isMatchOver || isCountdownActive.Value) return;
         if (allTiles == null || tileIndex < 0 || tileIndex >= allTiles.Length) return;
-        //if (player != null && player.HasPlatformImmunity) return;
 
         HexTile tile = allTiles[tileIndex];
         if (tile == null || tile.IsBroken) return;
@@ -326,7 +342,7 @@ public class HexagoniaMode : NetworkBehaviour
 
             if (winnerClientId != ulong.MaxValue && GameManager.Instance != null)
             {
-                GameManager.Instance.AddScore(winnerClientId, winnerPoints);
+                //GameManager.Instance.AddScore(winnerClientId, winnerPoints);
             }
 
             AnnounceWinnerClientRpc(winnerClientId);

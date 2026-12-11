@@ -155,7 +155,7 @@ public class RaceMinigameMode : GameModeBase
 
         if (Game != null && pointsAwarded > 0)
         {
-            Game.AddScore(clientId, pointsAwarded);
+            //Game.AddScore(clientId, pointsAwarded);
         }
 
         Debug.Log($"[Carrera] Jugador {clientId} cruzó la meta en posición #{rankIndex + 1} (+{pointsAwarded} pts).");

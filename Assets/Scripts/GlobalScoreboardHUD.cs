@@ -16,6 +16,15 @@ public class GlobalScoreboardHUD : MonoBehaviour
     [SerializeField] private int fontSize = 28;
     [SerializeField] private float refreshInterval = 0.15f;
 
+    [Header("Posición y Tamaño")]
+    [SerializeField] private Vector2 panelSize = new Vector2(520f, 440f);
+    [SerializeField] private float leftMargin = 30f;
+
+    [Header("Estilo Visual")]
+    [SerializeField] private Sprite backgroundSprite;
+    [SerializeField] private Color backgroundColor = Color.white;
+    [SerializeField] private bool useSlicedType = true;
+
     private GameObject panelGo;
     private TextMeshProUGUI listText;
     private float nextRefreshTime;
@@ -186,15 +195,29 @@ public class GlobalScoreboardHUD : MonoBehaviour
         panelGo = new GameObject("LeaderboardPanel");
         panelGo.transform.SetParent(canvasGo.transform, false);
 
+        // Posicionado en el lado izquierdo, centrado verticalmente
         RectTransform rect = panelGo.AddComponent<RectTransform>();
-        rect.anchorMin = new Vector2(0.5f, 0.5f);
-        rect.anchorMax = new Vector2(0.5f, 0.5f);
-        rect.pivot = new Vector2(0.5f, 0.5f);
-        rect.anchoredPosition = Vector2.zero;
-        rect.sizeDelta = new Vector2(680f, 440f);
+        rect.anchorMin = new Vector2(0f, 0.5f);
+        rect.anchorMax = new Vector2(0f, 0.5f);
+        rect.pivot = new Vector2(0f, 0.5f);
+        rect.anchoredPosition = new Vector2(leftMargin, 0f);
+        rect.sizeDelta = panelSize;
 
+        // Fondo con Sprite personalizado o color sólido por defecto
         Image bg = panelGo.AddComponent<Image>();
-        bg.color = new Color(0.06f, 0.08f, 0.14f, 0.92f);
+        if (backgroundSprite != null)
+        {
+            bg.sprite = backgroundSprite;
+            bg.color = backgroundColor;
+            if (useSlicedType)
+            {
+                bg.type = Image.Type.Sliced;
+            }
+        }
+        else
+        {
+            bg.color = new Color(0.06f, 0.08f, 0.14f, 0.92f);
+        }
 
         GameObject textGo = new GameObject("LeaderboardText");
         textGo.transform.SetParent(panelGo.transform, false);

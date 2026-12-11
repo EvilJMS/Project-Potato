@@ -7,6 +7,15 @@ using UnityEngine.UI;
 public class WinnerSceneManager : NetworkBehaviour
 {
     public static WinnerSceneManager Instance { get; private set; }
+    [Header("Órbita de Cámara")]
+    [SerializeField] private bool orbitWinner = true;
+    [SerializeField] private float orbitSpeed = 25f;      // Grados por segundo
+    [SerializeField] private float orbitDistance = 4.5f;  // Distancia al ganador
+    [SerializeField] private float orbitHeight = 1.8f;    // Altura de la cámara
+    [SerializeField] private float lookAtHeightOffset = 1.1f; // Altura del cuerpo del personaje a la que mira
+
+    private Transform winnerTransform;
+    private float currentOrbitAngle;
 
     [Header("Escena y Podio")]
     [SerializeField] private Transform podiumSpawnPoint;
@@ -119,12 +128,6 @@ public class WinnerSceneManager : NetworkBehaviour
         UpdateWinnerUIClientRpc(winnerId);
     }
 
-    [Rpc(SendTo.ClientsAndHost)]
-    private void UpdateWinnerUIClientRpc(ulong winnerId)
-    {
-        RefreshWinnerUI(winnerId);
-    }
-
     private void RefreshWinnerUI(ulong? forcedWinnerId = null)
     {
         ulong winnerId = forcedWinnerId ?? (GameManager.Instance != null ? GameManager.Instance.WinnerClientId : 0);
@@ -170,5 +173,44 @@ public class WinnerSceneManager : NetworkBehaviour
         {
             GameManager.Instance.ExecuteReturnToMenu();
         }
+    }
+
+    [Rpc(SendTo.ClientsAndHost)]
+    private void UpdateWinnerUIClientRpc(ulong winnerId)
+    {
+        RefreshWinnerUI(winnerId);
+
+        // Buscamos el Transform del jugador ganador en este cliente para orbitar sobre él
+        PlayerController[] players = FindObjectsByType<PlayerController>(FindObjectsSortMode.None);
+        foreach (PlayerController p in players)
+        {
+            if (p != null && p.OwnerClientId == winnerId)
+            {
+                winnerTransform = p.transform;
+                break;
+            }
+        }
+    }
+
+    private void LateUpdate()
+    {
+        if (!orbitWinner || podiumCamera == null) return;
+
+        // Usamos el Transform del ganador si ya cargó, o podiumSpawnPoint como respaldo
+        Transform target = winnerTransform != null ? winnerTransform : podiumSpawnPoint;
+        if (target == null) return;
+
+        currentOrbitAngle += orbitSpeed * Time.deltaTime;
+        float rad = currentOrbitAngle * Mathf.Deg2Rad;
+
+        Vector3 centerPos = target.position;
+        Vector3 offset = new Vector3(
+            Mathf.Sin(rad) * orbitDistance,
+            orbitHeight,
+            Mathf.Cos(rad) * orbitDistance
+        );
+
+        podiumCamera.transform.position = centerPos + offset;
+        podiumCamera.transform.LookAt(centerPos + Vector3.up * lookAtHeightOffset);
     }
 }

@@ -635,6 +635,11 @@ public class PlayerController : NetworkBehaviour
         {
             userName.text = newValue.ToString();
         }
+        // Si somos el servidor, actualizamos también el leaderboard global
+        if (IsServer && GameManager.Instance != null)
+        {
+            GameManager.Instance.UpdatePlayerNameServer(OwnerClientId, newValue);
+        }
     }
 
     private void ApplyColor(Color newColor)

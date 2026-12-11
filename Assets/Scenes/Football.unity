@@ -938,13 +938,61 @@ PrefabInstance:
     serializedVersion: 3
     m_TransformParent: {fileID: 987438640}
     m_Modifications:
+    - target: {fileID: 838257525512853272, guid: 0f5725883c8b1174cbc52101064538c0, type: 3}
+      propertyPath: m_AnchorMax.y
+      value: 0
+      objectReference: {fileID: 0}
+    - target: {fileID: 838257525512853272, guid: 0f5725883c8b1174cbc52101064538c0, type: 3}
+      propertyPath: m_AnchorMin.y
+      value: 0
+      objectReference: {fileID: 0}
+    - target: {fileID: 838257525512853272, guid: 0f5725883c8b1174cbc52101064538c0, type: 3}
+      propertyPath: m_AnchoredPosition.x
+      value: 0
+      objectReference: {fileID: 0}
+    - target: {fileID: 838257525512853272, guid: 0f5725883c8b1174cbc52101064538c0, type: 3}
+      propertyPath: m_AnchoredPosition.y
+      value: 0
+      objectReference: {fileID: 0}
+    - target: {fileID: 951528328741351076, guid: 0f5725883c8b1174cbc52101064538c0, type: 3}
+      propertyPath: m_AnchorMax.y
+      value: 0
+      objectReference: {fileID: 0}
+    - target: {fileID: 951528328741351076, guid: 0f5725883c8b1174cbc52101064538c0, type: 3}
+      propertyPath: m_AnchorMin.y
+      value: 0
+      objectReference: {fileID: 0}
+    - target: {fileID: 951528328741351076, guid: 0f5725883c8b1174cbc52101064538c0, type: 3}
+      propertyPath: m_AnchoredPosition.x
+      value: 0
+      objectReference: {fileID: 0}
+    - target: {fileID: 951528328741351076, guid: 0f5725883c8b1174cbc52101064538c0, type: 3}
+      propertyPath: m_AnchoredPosition.y
+      value: 0
+      objectReference: {fileID: 0}
+    - target: {fileID: 4171076206989754760, guid: 0f5725883c8b1174cbc52101064538c0, type: 3}
+      propertyPath: m_AnchorMax.y
+      value: 0
+      objectReference: {fileID: 0}
+    - target: {fileID: 4171076206989754760, guid: 0f5725883c8b1174cbc52101064538c0, type: 3}
+      propertyPath: m_AnchorMin.y
+      value: 0
+      objectReference: {fileID: 0}
+    - target: {fileID: 4171076206989754760, guid: 0f5725883c8b1174cbc52101064538c0, type: 3}
+      propertyPath: m_AnchoredPosition.x
+      value: 0
+      objectReference: {fileID: 0}
+    - target: {fileID: 4171076206989754760, guid: 0f5725883c8b1174cbc52101064538c0, type: 3}
+      propertyPath: m_AnchoredPosition.y
+      value: 0
+      objectReference: {fileID: 0}
     - target: {fileID: 6785208419730999640, guid: 0f5725883c8b1174cbc52101064538c0, type: 3}
       propertyPath: m_Name
       value: PanelPausa
       objectReference: {fileID: 0}
     - target: {fileID: 6785208419730999640, guid: 0f5725883c8b1174cbc52101064538c0, type: 3}
       propertyPath: m_IsActive
-      value: 0
+      value: 1
       objectReference: {fileID: 0}
     - target: {fileID: 7162930482949730659, guid: 0f5725883c8b1174cbc52101064538c0, type: 3}
       propertyPath: m_Pivot.x
@@ -976,7 +1024,7 @@ PrefabInstance:
       objectReference: {fileID: 0}
     - target: {fileID: 7162930482949730659, guid: 0f5725883c8b1174cbc52101064538c0, type: 3}
       propertyPath: m_SizeDelta.y
-      value: 0
+      value: -194.7188
       objectReference: {fileID: 0}
     - target: {fileID: 7162930482949730659, guid: 0f5725883c8b1174cbc52101064538c0, type: 3}
       propertyPath: m_LocalPosition.x
@@ -1012,7 +1060,7 @@ PrefabInstance:
       objectReference: {fileID: 0}
     - target: {fileID: 7162930482949730659, guid: 0f5725883c8b1174cbc52101064538c0, type: 3}
       propertyPath: m_AnchoredPosition.y
-      value: -18.325012
+      value: 37.8564
       objectReference: {fileID: 0}
     - target: {fileID: 7162930482949730659, guid: 0f5725883c8b1174cbc52101064538c0, type: 3}
       propertyPath: m_LocalEulerAnglesHint.x
@@ -1949,6 +1997,14 @@ PrefabInstance:
     serializedVersion: 3
     m_TransformParent: {fileID: 7654675274698690053}
     m_Modifications:
+    - target: {fileID: 187792600262765965, guid: a3a955625371182488657a590214e17e, type: 3}
+      propertyPath: m_text
+      value: 
+      objectReference: {fileID: 0}
+    - target: {fileID: 187792600262765965, guid: a3a955625371182488657a590214e17e, type: 3}
+      propertyPath: m_enableAutoSizing
+      value: 1
+      objectReference: {fileID: 0}
     - target: {fileID: 3050623721154022093, guid: a3a955625371182488657a590214e17e, type: 3}
       propertyPath: scoringTeamId
       value: 1
@@ -2004,11 +2060,30 @@ PrefabInstance:
     m_RemovedComponents: []
     m_RemovedGameObjects: []
     m_AddedGameObjects: []
-    m_AddedComponents: []
+    m_AddedComponents:
+    - targetCorrespondingSourceObject: {fileID: 8703758961369385927, guid: a3a955625371182488657a590214e17e, type: 3}
+      insertIndex: -1
+      addedObject: {fileID: 0}
   m_SourcePrefab: {fileID: 100100000, guid: a3a955625371182488657a590214e17e, type: 3}
 --- !u!4 &651974480 stripped
 Transform:
   m_CorrespondingSourceObject: {fileID: 4436279047179298522, guid: a3a955625371182488657a590214e17e, type: 3}
+  m_PrefabInstance: {fileID: 651974479}
+  m_PrefabAsset: {fileID: 0}
+--- !u!114 &651974481 stripped
+MonoBehaviour:
+  m_CorrespondingSourceObject: {fileID: 187792600262765965, guid: a3a955625371182488657a590214e17e, type: 3}
+  m_PrefabInstance: {fileID: 651974479}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 9541d86e2fd84c1d9990edf0852d74ab, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Unity.TextMeshPro::TMPro.TextMeshPro
+--- !u!65 &651974482 stripped
+BoxCollider:
+  m_CorrespondingSourceObject: {fileID: 5369820683002461404, guid: a3a955625371182488657a590214e17e, type: 3}
   m_PrefabInstance: {fileID: 651974479}
   m_PrefabAsset: {fileID: 0}
 --- !u!1001 &662393976
@@ -3389,6 +3464,12 @@ MonoBehaviour:
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::FootballMode
   ShowTopMostFoldoutHeaderGroup: 1
+  goalParticlesPrefab: {fileID: 7965938538842365382, guid: af3c4fbfb6d1740d6afcb01a51148425, type: 3}
+  goalTextTeamA: {fileID: 6523287881830648564}
+  goalTextTeamB: {fileID: 651974481}
+  goalAreaA: {fileID: 6523287881830648565}
+  goalAreaB: {fileID: 651974482}
+  textHeightOffset: 2
   goalsToWin: 5
   matchDurationSeconds: 120
   resetDelayAfterGoal: 2
@@ -4819,6 +4900,14 @@ PrefabInstance:
     serializedVersion: 3
     m_TransformParent: {fileID: 7654675274698690053}
     m_Modifications:
+    - target: {fileID: 187792600262765965, guid: a3a955625371182488657a590214e17e, type: 3}
+      propertyPath: m_text
+      value: 
+      objectReference: {fileID: 0}
+    - target: {fileID: 187792600262765965, guid: a3a955625371182488657a590214e17e, type: 3}
+      propertyPath: m_enableAutoSizing
+      value: 1
+      objectReference: {fileID: 0}
     - target: {fileID: 4436279047179298522, guid: a3a955625371182488657a590214e17e, type: 3}
       propertyPath: m_LocalPosition.x
       value: 85.410034
@@ -4870,8 +4959,27 @@ PrefabInstance:
     m_RemovedComponents: []
     m_RemovedGameObjects: []
     m_AddedGameObjects: []
-    m_AddedComponents: []
+    m_AddedComponents:
+    - targetCorrespondingSourceObject: {fileID: 8703758961369385927, guid: a3a955625371182488657a590214e17e, type: 3}
+      insertIndex: -1
+      addedObject: {fileID: 0}
   m_SourcePrefab: {fileID: 100100000, guid: a3a955625371182488657a590214e17e, type: 3}
+--- !u!114 &6523287881830648564 stripped
+MonoBehaviour:
+  m_CorrespondingSourceObject: {fileID: 187792600262765965, guid: a3a955625371182488657a590214e17e, type: 3}
+  m_PrefabInstance: {fileID: 6523287881830648563}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 9541d86e2fd84c1d9990edf0852d74ab, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Unity.TextMeshPro::TMPro.TextMeshPro
+--- !u!65 &6523287881830648565 stripped
+BoxCollider:
+  m_CorrespondingSourceObject: {fileID: 5369820683002461404, guid: a3a955625371182488657a590214e17e, type: 3}
+  m_PrefabInstance: {fileID: 6523287881830648563}
+  m_PrefabAsset: {fileID: 0}
 --- !u!65 &6909262150452310961
 BoxCollider:
   m_ObjectHideFlags: 0
@@ -5167,6 +5275,10 @@ PrefabInstance:
     - target: {fileID: 2724608299588923011, guid: 18d8ce9a600546a4f9a65a77d2ce1dc9, type: 3}
       propertyPath: m_Name
       value: CanvasIntro
+      objectReference: {fileID: 0}
+    - target: {fileID: 7037515185194925254, guid: 18d8ce9a600546a4f9a65a77d2ce1dc9, type: 3}
+      propertyPath: m_fontSize
+      value: 51.25
       objectReference: {fileID: 0}
     m_RemovedComponents: []
     m_RemovedGameObjects: []

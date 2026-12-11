@@ -363,7 +363,7 @@ public class CaptureFlagMode : NetworkBehaviour
             if (GetPlayerTeam(clientId) == winnerTeamId)
             {
                 LogDebug($"[GLOBAL-SCORE] Sumando {winMatchPoints} puntos globales a cliente {clientId} (Equipo {winnerTeamId})");
-                GameManager.Instance.AddScore(clientId, winMatchPoints);
+                //GameManager.Instance.AddScore(clientId, winMatchPoints);
             }
         }
     }
