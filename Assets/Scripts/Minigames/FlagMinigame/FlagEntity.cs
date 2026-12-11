@@ -15,6 +15,7 @@ public class FlagEntity : NetworkBehaviour
     [SerializeField] private Transform initialSpawnPoint;
     [SerializeField] private float returnToInitialDelay = 12f;
     [SerializeField] private float carryHeightOffset = 1.6f;
+    [SerializeField] private float clientLerpSpeed = 18f;
 
     public FlagState State => flagState.Value;
     public ulong CarrierClientId => carrierClientId.Value;
@@ -34,6 +35,18 @@ public class FlagEntity : NetworkBehaviour
 
     private readonly NetworkVariable<int> occupyingTeamId = new(
         -1,
+        NetworkVariableReadPermission.Everyone,
+        NetworkVariableWritePermission.Server
+    );
+
+    private readonly NetworkVariable<Vector3> syncedPosition = new(
+        Vector3.zero,
+        NetworkVariableReadPermission.Everyone,
+        NetworkVariableWritePermission.Server
+    );
+
+    private readonly NetworkVariable<Quaternion> syncedRotation = new(
+        Quaternion.identity,
         NetworkVariableReadPermission.Everyone,
         NetworkVariableWritePermission.Server
     );
@@ -59,32 +72,56 @@ public class FlagEntity : NetworkBehaviour
         {
             ReturnToInitialServer();
         }
+        else
+        {
+            transform.SetPositionAndRotation(syncedPosition.Value, syncedRotation.Value);
+        }
     }
 
     private void Update()
     {
-        if (!IsServer || CaptureFlagMode.Instance == null || CaptureFlagMode.Instance.IsMatchOver)
-            return;
-
-        switch (flagState.Value)
+        if (IsServer)
         {
-            case FlagState.Carried:
-                FollowCarrierServer();
-                break;
-
-            case FlagState.Dropped:
-                droppedTimer += Time.deltaTime;
-                if (droppedTimer >= returnToInitialDelay)
+            if (CaptureFlagMode.Instance != null && !CaptureFlagMode.Instance.IsMatchOver)
+            {
+                switch (flagState.Value)
                 {
-                    ReturnToInitialServer();
+                    case FlagState.Carried:
+                        FollowCarrierServer();
+                        break;
+
+                    case FlagState.Dropped:
+                        droppedTimer += Time.deltaTime;
+                        if (droppedTimer >= returnToInitialDelay)
+                        {
+                            ReturnToInitialServer();
+                        }
+                        break;
                 }
-                break;
+            }
+
+            syncedPosition.Value = transform.position;
+            syncedRotation.Value = transform.rotation;
+        }
+        else
+        {
+            transform.position = Vector3.Lerp(
+                transform.position,
+                syncedPosition.Value,
+                Time.deltaTime * clientLerpSpeed
+            );
+            transform.rotation = Quaternion.Slerp(
+                transform.rotation,
+                syncedRotation.Value,
+                Time.deltaTime * clientLerpSpeed
+            );
         }
     }
 
     private void FollowCarrierServer()
     {
-        if (NetworkManager.Singleton == null || !NetworkManager.Singleton.ConnectedClients.TryGetValue(carrierClientId.Value, out var client))
+        if (NetworkManager.Singleton == null ||
+            !NetworkManager.Singleton.ConnectedClients.TryGetValue(carrierClientId.Value, out var client))
         {
             DropAtPositionServer(transform.position);
             return;
@@ -121,7 +158,6 @@ public class FlagEntity : NetworkBehaviour
 
         int playerTeam = CaptureFlagMode.Instance.GetPlayerTeam(player.OwnerClientId);
 
-        // Si está en una base de equipo, solo otro equipo puede robarla
         if (flagState.Value == FlagState.AtBase && occupyingTeamId.Value >= 0)
         {
             if (playerTeam == occupyingTeamId.Value)
@@ -157,6 +193,7 @@ public class FlagEntity : NetworkBehaviour
         Vector3 pos = basePosition;
         pos.y += 0.5f;
         transform.position = pos;
+        syncedPosition.Value = pos;
 
         if (triggerCollider != null) triggerCollider.enabled = true;
     }
@@ -173,6 +210,7 @@ public class FlagEntity : NetworkBehaviour
         Vector3 safePos = dropPos;
         safePos.y += 0.6f;
         transform.position = safePos;
+        syncedPosition.Value = safePos;
 
         if (triggerCollider != null) triggerCollider.enabled = true;
     }
@@ -187,6 +225,8 @@ public class FlagEntity : NetworkBehaviour
         droppedTimer = 0f;
 
         transform.SetPositionAndRotation(initialPos, initialRot);
+        syncedPosition.Value = initialPos;
+        syncedRotation.Value = initialRot;
 
         if (triggerCollider != null) triggerCollider.enabled = true;
     }

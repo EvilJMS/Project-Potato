@@ -23,6 +23,11 @@ EditorBuildSettings:
   - enabled: 1
     path: Assets/Scenes/Football.unity
     guid: 90c1f7f19740c9244958dc97a315cbbe
+  - enabled: 1
+    path: Assets/Scenes/WinnerScreen.unity
+    guid: 521df435e8bab034fb7d506f68ed2c07
   m_configObjects:
+    com.unity.addressableassets: {fileID: 11400000, guid: 78b503f1787104143b2b761f8c60167c, type: 2}
     com.unity.input.settings.actions: {fileID: -944628639613478452, guid: 052faaac586de48259a63d0c4782560b, type: 3}
+    com.unity.localization.settings: {fileID: 11400000, guid: 173d32c7f2c2c34419488de9e80c11ab, type: 2}
   m_UseUCBPForAssetBundles: 0

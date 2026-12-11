@@ -1,0 +1,29 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: bbb281ee3bf0b054c82ac2347e9e782c, type: 3}
+  m_Name: Localization-Assets-Shared
+  m_EditorClassIdentifier: Unity.Addressables.Editor::UnityEditor.AddressableAssets.Settings.AddressableAssetGroup
+  m_GroupName: Localization-Assets-Shared
+  m_GUID: d26e352f932768e4cbe0e80fe436b578
+  m_SerializeEntries:
+  - m_GUID: 0eaa42b784b04134ebec16211f495cd2
+    m_Address: Assets/Languages/SpritesButton Shared Data.asset
+    m_ReadOnly: 1
+    m_SerializedLabels: []
+    FlaggedDuringContentUpdateRestriction: 0
+  m_ReadOnly: 1
+  m_Settings: {fileID: 11400000, guid: a8a70e045b69aa14db28dcb7bf07ebea, type: 2}
+  m_SchemaSet:
+    m_Schemas:
+    - {fileID: 11400000, guid: 2269c6d30dc9ec54dbf16d6c22ade5a9, type: 2}
+    - {fileID: 11400000, guid: dac29b50a6189db42b4fb4da9ae1e282, type: 2}
+    - {fileID: 11400000, guid: 59aaf0ea57b59fd49a44305757c80848, type: 2}

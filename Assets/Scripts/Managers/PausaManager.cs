@@ -1,5 +1,6 @@
 using UnityEngine;
 using UnityEngine.InputSystem;
+using UnityEngine.SceneManagement;
 
 public class PausaManager : MonoBehaviour
 {
@@ -8,10 +9,22 @@ public class PausaManager : MonoBehaviour
     [Header("UI de Pausa")]
     [SerializeField] public GameObject panel;
 
+    [Header("Selección de Colores (Solo en Lobby)")]
+    [SerializeField] private GameObject colorSelectionPanel;
+    [SerializeField] private string lobbySceneName = "Lobby";
+
     public bool IsPaused => panel != null && panel.activeSelf;
+    public bool IsColorPanelOpen => colorSelectionPanel != null && colorSelectionPanel.activeSelf;
+    public bool IsInLobby => SceneManager.GetActiveScene().name == lobbySceneName;
 
     private void Awake()
     {
+        if (Instance != null && Instance != this)
+        {
+            Destroy(gameObject);
+            return;
+        }
+
         Instance = this;
         Time.timeScale = 1f;
 
@@ -19,6 +32,21 @@ public class PausaManager : MonoBehaviour
         {
             panel.SetActive(false);
         }
+
+        if (colorSelectionPanel != null)
+        {
+            colorSelectionPanel.SetActive(false);
+        }
+    }
+
+    private void OnEnable()
+    {
+        SceneManager.activeSceneChanged += OnActiveSceneChanged;
+    }
+
+    private void OnDisable()
+    {
+        SceneManager.activeSceneChanged -= OnActiveSceneChanged;
     }
 
     private void OnDestroy()
@@ -28,6 +56,14 @@ public class PausaManager : MonoBehaviour
             Instance = null;
         }
         Time.timeScale = 1f;
+    }
+
+    private void OnActiveSceneChanged(Scene previousScene, Scene newScene)
+    {
+        if (newScene.name != lobbySceneName && colorSelectionPanel != null)
+        {
+            colorSelectionPanel.SetActive(false);
+        }
     }
 
     private void Update()
@@ -48,12 +84,10 @@ public class PausaManager : MonoBehaviour
 
         if (panel.activeSelf)
         {
-            Debug.Log("[PausaManager] Desactivando pausa.");
             DesactivePausa();
         }
         else
         {
-            Debug.Log("[PausaManager] Activando pausa.");
             ActivePausa();
         }
     }
@@ -61,7 +95,14 @@ public class PausaManager : MonoBehaviour
     public void ActivePausa()
     {
         if (panel == null) return;
+
         panel.SetActive(true);
+
+        if (colorSelectionPanel != null)
+        {
+            colorSelectionPanel.SetActive(IsInLobby);
+        }
+
         Cursor.lockState = CursorLockMode.None;
         Cursor.visible = true;
     }
@@ -69,9 +110,22 @@ public class PausaManager : MonoBehaviour
     public void DesactivePausa()
     {
         if (panel == null) return;
+
         panel.SetActive(false);
+
+        if (colorSelectionPanel != null)
+        {
+            colorSelectionPanel.SetActive(false);
+        }
+
+        if (UnityEngine.EventSystems.EventSystem.current != null)
+        {
+            UnityEngine.EventSystems.EventSystem.current.SetSelectedGameObject(null);
+        }
+
         Time.timeScale = 1f;
         Cursor.lockState = CursorLockMode.Locked;
         Cursor.visible = false;
+        Debug.Log($"[PausaManager] DesactivePausa -> visible={Cursor.visible}, lock={Cursor.lockState}");
     }
 }

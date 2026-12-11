@@ -1,3 +1,4 @@
+using System.Collections;
 using System.Collections.Generic;
 using TMPro;
 using Unity.Collections;
@@ -135,6 +136,36 @@ public class PlayerController : NetworkBehaviour
         NetworkVariableReadPermission.Everyone,
         NetworkVariableWritePermission.Server
     );
+
+    [Header("Estado de Power-Ups")]
+    [SerializeField] private float baseMoveSpeed = 7f;
+    [SerializeField] private float baseJumpForce = 10f;
+
+    public readonly NetworkVariable<bool> hasFlagShieldNet = new(
+        false,
+        NetworkVariableReadPermission.Everyone,
+        NetworkVariableWritePermission.Server
+    );
+
+    public readonly NetworkVariable<bool> hasSpeedBoostNet = new(
+        false,
+        NetworkVariableReadPermission.Everyone,
+        NetworkVariableWritePermission.Server
+    );
+
+    public readonly NetworkVariable<bool> hasPlatformImmunityNet = new(
+        false,
+        NetworkVariableReadPermission.Everyone,
+        NetworkVariableWritePermission.Server
+    );
+
+    public bool HasFlagShield => hasFlagShieldNet.Value;
+    public bool HasSpeedBoost => hasSpeedBoostNet.Value;
+    public bool HasPlatformImmunity => hasPlatformImmunityNet.Value;
+
+    private Coroutine speedBoostRoutine;
+    private Coroutine platformImmunityRoutine;
+
 
     private void Awake()
     {
@@ -720,6 +751,14 @@ public class PlayerController : NetworkBehaviour
 
     private void HandleCursorOnClick()
     {
+        string sceneName = SceneManager.GetActiveScene().name;
+        if (sceneName == "WinnerScreen" || sceneName == "MainMenu")
+        {
+            Cursor.lockState = CursorLockMode.None;
+            Cursor.visible = true;
+            return;
+        }
+
         if (Mouse.current != null && Mouse.current.leftButton.wasPressedThisFrame)
         {
             bool overUi = UnityEngine.EventSystems.EventSystem.current != null &&
@@ -1224,4 +1263,40 @@ public class PlayerController : NetworkBehaviour
         colorSelectionManager = FindFirstObjectByType<ColorSelectionManager>();
         return colorSelectionManager;
     }
+
+    public void ApplySpeedAndJumpBoostServer(float speedMultiplier, float jumpMultiplier, float durationSeconds)
+    {
+        if (!IsServer) return;
+
+        if (speedBoostRoutine != null)
+        {
+            StopCoroutine(speedBoostRoutine);
+            speedBoostRoutine = null;
+        }
+
+        speedBoostRoutine = StartCoroutine(SpeedAndJumpBoostRoutine(speedMultiplier, jumpMultiplier, durationSeconds));
+    }
+
+    private IEnumerator SpeedAndJumpBoostRoutine(float speedMultiplier, float jumpMultiplier, float durationSeconds)
+    {
+        speed = baseMoveSpeed * speedMultiplier;
+        jumpForce = baseJumpForce * jumpMultiplier;
+        hasSpeedBoostNet.Value = true;
+        OnSpeedBoostChangedClientRpc(true);
+
+        yield return new WaitForSeconds(durationSeconds);
+
+        speed = baseMoveSpeed;
+        jumpForce = baseJumpForce;
+        hasSpeedBoostNet.Value = false;
+        OnSpeedBoostChangedClientRpc(false);
+        speedBoostRoutine = null;
+    }
+
+    [Rpc(SendTo.ClientsAndHost)]
+    private void OnSpeedBoostChangedClientRpc(bool active)
+    {
+        // Activa o desactiva aquí partículas/estela de velocidad en el jugador
+    }
+
 }

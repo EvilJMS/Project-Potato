@@ -13,6 +13,7 @@ public class GameManager : NetworkBehaviour
     public string[] minigameScenes;
     [SerializeField] private string menuSceneName = "MainMenu";
     [SerializeField] private string lobbySceneName = "Lobby";
+    [SerializeField] private string winnerSceneName = "WinnerScreen";
 
     [Header("Rondas")]
     [SerializeField] private bool scaleRoundsByPlayerCount = true;
@@ -47,6 +48,14 @@ public class GameManager : NetworkBehaviour
         NetworkVariableReadPermission.Everyone,
         NetworkVariableWritePermission.Server
     );
+
+    public readonly NetworkVariable<ulong> winnerClientIdNet = new(
+        0,
+        NetworkVariableReadPermission.Everyone,
+        NetworkVariableWritePermission.Server
+    );
+
+    public ulong WinnerClientId => winnerClientIdNet.Value;
 
     [Serializable]
     public struct PlayerScoreData : INetworkSerializable, IEquatable<PlayerScoreData>
@@ -193,6 +202,11 @@ public class GameManager : NetworkBehaviour
             return;
         }
 
+        if (sceneName == winnerSceneName)
+        {
+            return;
+        }
+
         if (enableRoundEliminations && currentRound.Value > 0)
         {
             CalculateEliminationQuotaForCurrentRoundServer();
@@ -246,6 +260,22 @@ public class GameManager : NetworkBehaviour
         return 0;
     }
 
+    public string GetPlayerName(ulong clientId)
+    {
+        if (leaderboard != null)
+        {
+            for (int i = 0; i < leaderboard.Count; i++)
+            {
+                if (leaderboard[i].clientId == clientId)
+                {
+                    return leaderboard[i].playerName.ToString();
+                }
+            }
+        }
+
+        return $"Player {clientId}";
+    }
+
     private int CalculateRoundsForPlayerCount(int playerCount)
     {
         if (!scaleRoundsByPlayerCount)
@@ -253,7 +283,6 @@ public class GameManager : NetworkBehaviour
             return Mathf.Max(1, defaultMaxRounds);
         }
 
-        // 2 jugadores -> 1 ronda, 3 jugadores -> 2 rondas, 4 jugadores -> 3 rondas...
         int rounds = playerCount - 1;
         return Mathf.Clamp(rounds, 1, maxRoundsCap);
     }
@@ -275,7 +304,6 @@ public class GameManager : NetworkBehaviour
             }
         }
 
-        // Barajado Fisher-Yates sin repeticiones
         for (int i = shuffledMinigameQueue.Count - 1; i > 0; i--)
         {
             int j = UnityEngine.Random.Range(0, i + 1);
@@ -327,7 +355,7 @@ public class GameManager : NetworkBehaviour
 
         if (roundsLeftIncludingCurrent <= 1)
         {
-            // Última ronda: deja 1 ganador
+            // Última ronda: deja 1 ganador vivo
             eliminationsTargetThisRound.Value = alive - 1;
             return;
         }
@@ -346,10 +374,6 @@ public class GameManager : NetworkBehaviour
         return enableRoundEliminations && eliminatedClientIds.Contains(clientId);
     }
 
-    /// <summary>
-    /// Registra la eliminación de un jugador en la ronda actual.
-    /// Devuelve true si ya se alcanzó el cupo de eliminaciones de esta ronda.
-    /// </summary>
     public bool RegisterPlayerEliminatedServer(PlayerController player)
     {
         if (!IsServer || !enableRoundEliminations || player == null) return false;
@@ -368,10 +392,6 @@ public class GameManager : NetworkBehaviour
         return HasReachedRoundEliminationQuota();
     }
 
-    /// <summary>
-    /// Completa las eliminaciones pendientes de la ronda si termina por tiempo o puntos,
-    /// priorizando los perdedores indicados y rellenando aleatoriamente si hace falta.
-    /// </summary>
     public void EnforceRemainingEliminationsServer(List<ulong> priorityLosers = null)
     {
         if (!IsServer || !enableRoundEliminations) return;
@@ -492,6 +512,18 @@ public class GameManager : NetworkBehaviour
         SceneManager.LoadScene(menuSceneName);
     }
 
+    public void ReturnAllClientsToMenuServer()
+    {
+        if (!IsServer) return;
+        ReturnToMenuClientRpc();
+    }
+
+    [Rpc(SendTo.ClientsAndHost)]
+    private void ReturnToMenuClientRpc()
+    {
+        ExecuteReturnToMenu();
+    }
+
     public void LoadSceneServer(string sceneName)
     {
         if (!IsServer || NetworkManager.Singleton == null || NetworkManager.Singleton.SceneManager == null)
@@ -538,7 +570,6 @@ public class GameManager : NetworkBehaviour
 
         currentRound.Value += 1;
 
-        // Extrae el siguiente minijuego aleatoriamente sin repetir en la partida actual
         int randomIndex = UnityEngine.Random.Range(0, shuffledMinigameQueue.Count);
         string selectedScene = shuffledMinigameQueue[randomIndex];
         shuffledMinigameQueue.RemoveAt(randomIndex);
@@ -554,22 +585,59 @@ public class GameManager : NetworkBehaviour
 
     public void OnMinigameFinishedServer()
     {
+        Debug.Log("Acaba el juego");
         if (!IsServer) return;
 
         if (enableRoundEliminations && aliveClientIds.Count <= 1)
         {
-            ReturnToLobby();
+            Debug.Log("No quedan jugadores vivos o solo queda uno. Se termina la partida.");
+            GoToWinnerSceneServer();
             return;
         }
 
         if (currentRound.Value >= maxRounds.Value)
         {
-            ReturnToLobby();
+            GoToWinnerSceneServer();
         }
         else
         {
             LoadRandomMinigame();
         }
+    }
+
+    public void GoToWinnerSceneServer()
+    {
+        if (!IsServer) return;
+
+        winnerClientIdNet.Value = ResolveWinnerClientIdServer();
+        currentRound.Value = 0;
+        shuffledMinigameQueue.Clear();
+
+        if (!string.IsNullOrEmpty(winnerSceneName))
+        {
+            Debug.Log($"Partida terminada. Ganador vivo: {GetPlayerName(winnerClientIdNet.Value)} ({winnerClientIdNet.Value}). Cargando podio: {winnerSceneName}");
+            LoadSceneServer(winnerSceneName);
+        }
+        else
+        {
+            ReturnToLobby();
+        }
+    }
+
+    private ulong ResolveWinnerClientIdServer()
+    {
+        // Quien quede vivo al final de las rondas (o el último jugador vivo restante)
+        foreach (ulong aliveId in aliveClientIds)
+        {
+            return aliveId;
+        }
+
+        if (NetworkManager.Singleton != null && NetworkManager.Singleton.ConnectedClientsIds.Count > 0)
+        {
+            return NetworkManager.Singleton.ConnectedClientsIds[0];
+        }
+
+        return 0;
     }
 
     public void ReturnToLobby()

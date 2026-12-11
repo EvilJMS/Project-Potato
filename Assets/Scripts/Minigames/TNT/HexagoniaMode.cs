@@ -100,6 +100,9 @@ public class HexagoniaMode : NetworkBehaviour
             {
                 foreach (var kvp in NetworkManager.Singleton.ConnectedClients)
                 {
+                    if (GameManager.Instance != null && GameManager.Instance.IsPlayerEliminated(kvp.Key))
+                        continue;
+
                     alivePlayers.Add(kvp.Key);
                 }
 
@@ -113,7 +116,6 @@ public class HexagoniaMode : NetworkBehaviour
 
     private IEnumerator SetupRoundServerRoutine()
     {
-        // Esperamos un frame para asegurar que todos los PlayerController estén listos en escena
         yield return null;
 
         if (NetworkManager.Singleton != null)
@@ -121,6 +123,9 @@ public class HexagoniaMode : NetworkBehaviour
             alivePlayers.Clear();
             foreach (var kvp in NetworkManager.Singleton.ConnectedClients)
             {
+                if (GameManager.Instance != null && GameManager.Instance.IsPlayerEliminated(kvp.Key))
+                    continue;
+
                 alivePlayers.Add(kvp.Key);
             }
         }
@@ -129,12 +134,14 @@ public class HexagoniaMode : NetworkBehaviour
         int playerCount = alivePlayers.Count;
         SetupStartPlatformsClientRpc(playerCount);
 
-        // Colocar a cada jugador en su plataforma correspondiente
         if (NetworkManager.Singleton != null && startPlatforms != null && startPlatforms.Length > 0)
         {
             int index = 0;
             foreach (var kvp in NetworkManager.Singleton.ConnectedClients)
             {
+                if (GameManager.Instance != null && GameManager.Instance.IsPlayerEliminated(kvp.Key))
+                    continue;
+
                 if (kvp.Value.PlayerObject != null)
                 {
                     PlayerController pc = kvp.Value.PlayerObject.GetComponent<PlayerController>();
@@ -149,7 +156,6 @@ public class HexagoniaMode : NetworkBehaviour
             }
         }
 
-        // Arrancar la cuenta atrás sincronizada por reloj de red
         StartPlatformCountdownClientRpc(playerCount, startCountdownDuration);
 
         double endTime = NetworkManager.Singleton != null
@@ -163,7 +169,6 @@ public class HexagoniaMode : NetworkBehaviour
             yield return null;
         }
 
-        // Se acabó la cuenta atrás: los jugadores ya pueden moverse y las plataformas caen
         isCountdownActive.Value = false;
     }
 
@@ -235,14 +240,38 @@ public class HexagoniaMode : NetworkBehaviour
         if (alivePlayers.Remove(clientId))
         {
             aliveCountNet.Value = alivePlayers.Count;
+
+            if (GameManager.Instance != null)
+            {
+                PlayerController disconnectedPlayer = FindPlayerByClientId(clientId);
+                if (disconnectedPlayer != null)
+                {
+                    GameManager.Instance.RegisterPlayerEliminatedServer(disconnectedPlayer);
+                }
+            }
+
             CheckWinConditionServer();
         }
     }
 
-    public void NotifyTileSteppedServer(int tileIndex)
+    private PlayerController FindPlayerByClientId(ulong clientId)
+    {
+        PlayerController[] players = FindObjectsByType<PlayerController>(FindObjectsSortMode.None);
+        foreach (PlayerController p in players)
+        {
+            if (p != null && p.IsSpawned && p.OwnerClientId == clientId)
+            {
+                return p;
+            }
+        }
+        return null;
+    }
+
+    public void NotifyTileSteppedServer(int tileIndex, PlayerController player = null)
     {
         if (!IsServer || isMatchOver || isCountdownActive.Value) return;
         if (allTiles == null || tileIndex < 0 || tileIndex >= allTiles.Length) return;
+        //if (player != null && player.HasPlatformImmunity) return;
 
         HexTile tile = allTiles[tileIndex];
         if (tile == null || tile.IsBroken) return;
@@ -268,6 +297,12 @@ public class HexagoniaMode : NetworkBehaviour
         if (!removed) return;
 
         aliveCountNet.Value = alivePlayers.Count;
+
+        if (GameManager.Instance != null)
+        {
+            GameManager.Instance.RegisterPlayerEliminatedServer(player);
+        }
+
         player.KillByLavaAndRespawnServer();
         CancelInvoke(nameof(FinishMinigameServer));
 

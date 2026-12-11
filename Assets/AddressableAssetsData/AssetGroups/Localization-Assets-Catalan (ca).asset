@@ -1,0 +1,72 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: bbb281ee3bf0b054c82ac2347e9e782c, type: 3}
+  m_Name: Localization-Assets-Catalan (ca)
+  m_EditorClassIdentifier: Unity.Addressables.Editor::UnityEditor.AddressableAssets.Settings.AddressableAssetGroup
+  m_GroupName: Localization-Assets-Catalan (ca)
+  m_GUID: 021ab9b3ae1135c4ca3b416b0d8f80dc
+  m_SerializeEntries:
+  - m_GUID: 1638696d8e8ea794d986ffad4e29e49d
+    m_Address: SortirDelJoc
+    m_ReadOnly: 1
+    m_SerializedLabels:
+    - Locale-ca
+    FlaggedDuringContentUpdateRestriction: 0
+  - m_GUID: 21f01ee85e5c99549aeac00dedd477c4
+    m_Address: ConfirmarButton
+    m_ReadOnly: 1
+    m_SerializedLabels:
+    - Locale-ca
+    FlaggedDuringContentUpdateRestriction: 0
+  - m_GUID: 3c0fd5e77a913cb4faf3e4e331977427
+    m_Address: Credits
+    m_ReadOnly: 1
+    m_SerializedLabels:
+    - Locale-ca
+    FlaggedDuringContentUpdateRestriction: 0
+  - m_GUID: 3ea371290944dd341be6312e734ecd17
+    m_Address: CanviarElNom
+    m_ReadOnly: 1
+    m_SerializedLabels:
+    - Locale-ca
+    FlaggedDuringContentUpdateRestriction: 0
+  - m_GUID: 6f15058126929f64dbb51c7a7b48aab4
+    m_Address: Unir-seAUnServidor
+    m_ReadOnly: 1
+    m_SerializedLabels:
+    - Locale-ca
+    FlaggedDuringContentUpdateRestriction: 0
+  - m_GUID: cfb52c5fec68bfa468a14bc11be6af29
+    m_Address: BotonSeleccionCatalan
+    m_ReadOnly: 1
+    m_SerializedLabels:
+    - Locale-ca
+    FlaggedDuringContentUpdateRestriction: 0
+  - m_GUID: f1b512cdeb2df24449ebaf8525f7721d
+    m_Address: CrearUnServidor
+    m_ReadOnly: 1
+    m_SerializedLabels:
+    - Locale-ca
+    FlaggedDuringContentUpdateRestriction: 0
+  - m_GUID: f82b8808ff676b34d90397dbe3eaa396
+    m_Address: Unir-seButton
+    m_ReadOnly: 1
+    m_SerializedLabels:
+    - Locale-ca
+    FlaggedDuringContentUpdateRestriction: 0
+  m_ReadOnly: 1
+  m_Settings: {fileID: 11400000, guid: a8a70e045b69aa14db28dcb7bf07ebea, type: 2}
+  m_SchemaSet:
+    m_Schemas:
+    - {fileID: 11400000, guid: 7bc885a5b54f99a4d960f9a1cb3087a7, type: 2}
+    - {fileID: 11400000, guid: 8d0dc5cb1bf0ef547970902ee29e7dca, type: 2}
+    - {fileID: 11400000, guid: 8bb2ac032b61fc54791eece5dcaa534f, type: 2}

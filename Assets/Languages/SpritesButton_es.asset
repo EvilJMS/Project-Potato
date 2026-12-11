@@ -1,0 +1,59 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 97269afb30aa84742ae3f3342603618a, type: 3}
+  m_Name: SpritesButton_es
+  m_EditorClassIdentifier: Unity.Localization::UnityEngine.Localization.Tables.AssetTable
+  m_LocaleId:
+    m_Code: es
+  m_SharedData: {fileID: 11400000, guid: 0eaa42b784b04134ebec16211f495cd2, type: 2}
+  m_Metadata:
+    m_Items: []
+  m_TableData:
+  - m_Id: 141719515136
+    m_Localized: bc98ee645ec049f4f9df6ba4ef2c4703
+    m_Metadata:
+      m_Items: []
+  - m_Id: 244870033408
+    m_Localized: 9d12da3df7e56b343b1c3859f072efda
+    m_Metadata:
+      m_Items: []
+  - m_Id: 290445340672
+    m_Localized: b818325ef628ef5459460e4ae7ccc0fb
+    m_Metadata:
+      m_Items: []
+  - m_Id: 352391016448
+    m_Localized: e4f553791a6bb6b4181e73ad4fef979f
+    m_Metadata:
+      m_Items: []
+  - m_Id: 412721885184
+    m_Localized: c86d4e231031e914bb86f59408de64ee
+    m_Metadata:
+      m_Items: []
+  - m_Id: 487351136256
+    m_Localized: 477685a1a8a6fd94fa0ab6fbea8aae27
+    m_Metadata:
+      m_Items: []
+  - m_Id: 523317293056
+    m_Localized: f07c93e1ee4c4e8478b6339837aaaed2
+    m_Metadata:
+      m_Items: []
+  - m_Id: 635779166208
+    m_Localized: 4ee722b8566981049985fed11d841f8e
+    m_Metadata:
+      m_Items: []
+  - m_Id: 711473770496
+    m_Localized: c98e4a3a81b6ad747959e04f80a23333
+    m_Metadata:
+      m_Items: []
+  references:
+    version: 2
+    RefIds: []

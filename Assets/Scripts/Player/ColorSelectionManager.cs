@@ -217,14 +217,18 @@ public class ColorSelectionManager : NetworkBehaviour
         for (int i = 0; i < colorButtons.Length; i++)
         {
             if (colorButtons[i] == null) continue;
-
+            GameObject imagenHija = colorButtons[i].transform.GetChild(0).gameObject;
             if (i < colorOwners.Count)
             {
+
                 colorButtons[i].interactable = (colorOwners[i] == UNCLAIMED);
+                imagenHija.SetActive(colorOwners[i] != UNCLAIMED);
+
             }
             else
             {
                 colorButtons[i].interactable = true;
+                imagenHija.SetActive(false);
             }
         }
     }

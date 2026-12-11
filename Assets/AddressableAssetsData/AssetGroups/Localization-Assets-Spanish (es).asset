@@ -1,0 +1,78 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: bbb281ee3bf0b054c82ac2347e9e782c, type: 3}
+  m_Name: Localization-Assets-Spanish (es)
+  m_EditorClassIdentifier: Unity.Addressables.Editor::UnityEditor.AddressableAssets.Settings.AddressableAssetGroup
+  m_GroupName: Localization-Assets-Spanish (es)
+  m_GUID: 0fe6de4a485e1c047902e79bfecc5a48
+  m_SerializeEntries:
+  - m_GUID: 477685a1a8a6fd94fa0ab6fbea8aae27
+    m_Address: Creditos
+    m_ReadOnly: 1
+    m_SerializedLabels:
+    - Locale-es
+    FlaggedDuringContentUpdateRestriction: 0
+  - m_GUID: 4ee722b8566981049985fed11d841f8e
+    m_Address: UnirseAUnServidor
+    m_ReadOnly: 1
+    m_SerializedLabels:
+    - Locale-es
+    FlaggedDuringContentUpdateRestriction: 0
+  - m_GUID: 9d12da3df7e56b343b1c3859f072efda
+    m_Address: CambiarElNombre
+    m_ReadOnly: 1
+    m_SerializedLabels:
+    - Locale-es
+    FlaggedDuringContentUpdateRestriction: 0
+  - m_GUID: b818325ef628ef5459460e4ae7ccc0fb
+    m_Address: CerrarElJuego
+    m_ReadOnly: 1
+    m_SerializedLabels:
+    - Locale-es
+    FlaggedDuringContentUpdateRestriction: 0
+  - m_GUID: bc98ee645ec049f4f9df6ba4ef2c4703
+    m_Address: BotonSeleccionEspanol
+    m_ReadOnly: 1
+    m_SerializedLabels:
+    - Locale-es
+    FlaggedDuringContentUpdateRestriction: 0
+  - m_GUID: c86d4e231031e914bb86f59408de64ee
+    m_Address: CrearUnServidor
+    m_ReadOnly: 1
+    m_SerializedLabels:
+    - Locale-es
+    FlaggedDuringContentUpdateRestriction: 0
+  - m_GUID: c98e4a3a81b6ad747959e04f80a23333
+    m_Address: UnirseButton
+    m_ReadOnly: 1
+    m_SerializedLabels:
+    - Locale-es
+    FlaggedDuringContentUpdateRestriction: 0
+  - m_GUID: e4f553791a6bb6b4181e73ad4fef979f
+    m_Address: ConfirmarButton
+    m_ReadOnly: 1
+    m_SerializedLabels:
+    - Locale-es
+    FlaggedDuringContentUpdateRestriction: 0
+  - m_GUID: f07c93e1ee4c4e8478b6339837aaaed2
+    m_Address: SalirDelJuego
+    m_ReadOnly: 1
+    m_SerializedLabels:
+    - Locale-es
+    FlaggedDuringContentUpdateRestriction: 0
+  m_ReadOnly: 1
+  m_Settings: {fileID: 11400000, guid: a8a70e045b69aa14db28dcb7bf07ebea, type: 2}
+  m_SchemaSet:
+    m_Schemas:
+    - {fileID: 11400000, guid: f5ffa817b0835fa44a886566b579e6a6, type: 2}
+    - {fileID: 11400000, guid: f97932ae964d9ac4c9de673b89940ffb, type: 2}
+    - {fileID: 11400000, guid: 93fe9ef16b801854e9a4266b34dfb9ad, type: 2}

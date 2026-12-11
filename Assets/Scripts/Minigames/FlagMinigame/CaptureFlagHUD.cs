@@ -8,7 +8,13 @@ public class CaptureFlagHUD : MonoBehaviour
     [Header("Marcadores y Temporizador")]
     [SerializeField] private TMP_Text team0ScoreText;
     [SerializeField] private TMP_Text team1ScoreText;
+    [SerializeField] private TMP_Text team2ScoreText;
+    [SerializeField] private TMP_Text team3ScoreText;
     [SerializeField] private TMP_Text timerText;
+
+    [Header("Contenedores Opcionales Equipos 2 y 3 (Dinámicos)")]
+    [SerializeField] private GameObject team2Container;
+    [SerializeField] private GameObject team3Container;
 
     [Header("Estado de la Bandera")]
     [SerializeField] private TMP_Text flagStatusText;
@@ -44,6 +50,8 @@ public class CaptureFlagHUD : MonoBehaviour
 
     private void UpdateScoresAndTimer(CaptureFlagMode mode)
     {
+        int activeTeams = Mathf.Clamp(mode.ActiveTeamCount, 2, 4);
+
         if (team0ScoreText != null)
         {
             team0ScoreText.text = mode.GetTeamScore(0).ToString();
@@ -52,6 +60,34 @@ public class CaptureFlagHUD : MonoBehaviour
         if (team1ScoreText != null)
         {
             team1ScoreText.text = mode.GetTeamScore(1).ToString();
+        }
+
+        bool hasTeam2 = activeTeams > 2;
+        if (team2Container != null)
+        {
+            team2Container.SetActive(hasTeam2);
+        }
+        if (team2ScoreText != null)
+        {
+            team2ScoreText.gameObject.SetActive(hasTeam2);
+            if (hasTeam2)
+            {
+                team2ScoreText.text = mode.GetTeamScore(2).ToString();
+            }
+        }
+
+        bool hasTeam3 = activeTeams > 3;
+        if (team3Container != null)
+        {
+            team3Container.SetActive(hasTeam3);
+        }
+        if (team3ScoreText != null)
+        {
+            team3ScoreText.gameObject.SetActive(hasTeam3);
+            if (hasTeam3)
+            {
+                team3ScoreText.text = mode.GetTeamScore(3).ToString();
+            }
         }
 
         if (timerText != null)
