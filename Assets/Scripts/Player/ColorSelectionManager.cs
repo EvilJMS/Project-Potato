@@ -1,4 +1,5 @@
 using System;
+using TMPro;
 using Unity.Netcode;
 using UnityEngine;
 using UnityEngine.UI;
@@ -11,7 +12,17 @@ public class ColorSelectionManager : NetworkBehaviour
     [SerializeField] private Button[] colorButtons;
     public Material[] materials;
 
+    [Header("Coste en puntos por color (0 = gratis / desbloqueado de base)")]
+    [SerializeField] private int[] materialCosts;
+
+    [Header("Marcadores de color comprable por puntos (badge + texto)")]
+    [SerializeField] private GameObject[] purchasableBadges;
+    [SerializeField] private TMP_Text[] costTexts;
+
     private readonly NetworkList<ulong> colorOwners = new();
+    // Empaqueta: ((ulong)clientId << 32) | (uint)materialIndex
+    private readonly NetworkList<ulong> unlockedColorEntries = new();
+
     private const ulong UNCLAIMED = ulong.MaxValue;
 
     private void Awake()
@@ -24,6 +35,7 @@ public class ColorSelectionManager : NetworkBehaviour
 
         Instance = this;
         colorOwners.OnListChanged += OnColorListChanged;
+        unlockedColorEntries.OnListChanged += OnUnlockedListChanged;
     }
 
     public override void OnNetworkSpawn()
@@ -49,6 +61,8 @@ public class ColorSelectionManager : NetworkBehaviour
             );
 
             colorOwners.Clear();
+            unlockedColorEntries.Clear();
+
             for (int i = 0; i < count; i++)
             {
                 colorOwners.Add(UNCLAIMED);
@@ -90,10 +104,48 @@ public class ColorSelectionManager : NetworkBehaviour
     private void OnDestroy()
     {
         colorOwners.OnListChanged -= OnColorListChanged;
+        unlockedColorEntries.OnListChanged -= OnUnlockedListChanged;
+
         if (Instance == this)
         {
             Instance = null;
         }
+    }
+
+    private int GetColorCost(int materialIndex)
+    {
+        if (materialCosts == null || materialIndex < 0 || materialIndex >= materialCosts.Length)
+            return 0;
+
+        return Mathf.Max(0, materialCosts[materialIndex]);
+    }
+
+    private static ulong PackUnlockEntry(ulong clientId, int materialIndex)
+    {
+        return (clientId << 32) | (uint)materialIndex;
+    }
+
+    public bool IsColorUnlockedForClient(ulong clientId, int materialIndex)
+    {
+        if (GetColorCost(materialIndex) <= 0)
+            return true;
+
+        ulong target = PackUnlockEntry(clientId, materialIndex);
+        for (int i = 0; i < unlockedColorEntries.Count; i++)
+        {
+            if (unlockedColorEntries[i] == target)
+                return true;
+        }
+
+        return false;
+    }
+
+    private void UnlockColorForClientServer(ulong clientId, int materialIndex)
+    {
+        if (!IsServer || IsColorUnlockedForClient(clientId, materialIndex))
+            return;
+
+        unlockedColorEntries.Add(PackUnlockEntry(clientId, materialIndex));
     }
 
     private void BindButtons()
@@ -139,13 +191,13 @@ public class ColorSelectionManager : NetworkBehaviour
 
         for (int i = 0; i < colorOwners.Count && i < materials.Length; i++)
         {
-            if (colorOwners[i] == clientId)
+            if (colorOwners[i] == clientId && IsColorUnlockedForClient(clientId, i))
                 return i;
         }
 
         for (int i = 0; i < colorOwners.Count && i < materials.Length; i++)
         {
-            if (colorOwners[i] == UNCLAIMED)
+            if (colorOwners[i] == UNCLAIMED && IsColorUnlockedForClient(clientId, i))
             {
                 colorOwners[i] = clientId;
                 return i;
@@ -181,9 +233,24 @@ public class ColorSelectionManager : NetworkBehaviour
 
         ulong senderId = rpcParams.Receive.SenderClientId;
 
-        if (colorOwners[materialIndex] != UNCLAIMED)
+        // 1. Si ya está ocupado por otro jugador, no se puede tomar
+        if (colorOwners[materialIndex] != UNCLAIMED && colorOwners[materialIndex] != senderId)
             return;
 
+        // 2. Si requiere compra con puntos y aún no lo ha desbloqueado
+        if (!IsColorUnlockedForClient(senderId, materialIndex))
+        {
+            int cost = GetColorCost(materialIndex);
+            if (!TrySpendPointsServer(senderId, cost))
+            {
+                Debug.Log($"[ColorSelectionManager] Jugador {senderId} no tiene suficientes puntos ({cost}) para el color {materialIndex}.");
+                return;
+            }
+
+            UnlockColorForClientServer(senderId, materialIndex);
+        }
+
+        // 3. Liberar color anterior del jugador y asignar el nuevo
         for (int i = 0; i < colorOwners.Count; i++)
         {
             if (colorOwners[i] == senderId)
@@ -205,7 +272,21 @@ public class ColorSelectionManager : NetworkBehaviour
         }
     }
 
+    private bool TrySpendPointsServer(ulong clientId, int cost)
+    {
+        if (!IsServer) return false;
+        if (cost <= 0) return true;
+        if (GameManager.Instance == null) return false;
+
+        return GameManager.Instance.TrySpendScore(clientId, cost);
+    }
+
     private void OnColorListChanged(NetworkListEvent<ulong> changeEvent)
+    {
+        RefreshUI();
+    }
+
+    private void OnUnlockedListChanged(NetworkListEvent<ulong> changeEvent)
     {
         RefreshUI();
     }
@@ -214,21 +295,39 @@ public class ColorSelectionManager : NetworkBehaviour
     {
         if (colorButtons == null) return;
 
+        ulong localClientId = NetworkManager.Singleton != null ? NetworkManager.Singleton.LocalClientId : 0;
+
         for (int i = 0; i < colorButtons.Length; i++)
         {
             if (colorButtons[i] == null) continue;
+
             GameObject imagenHija = colorButtons[i].transform.GetChild(0).gameObject;
-            if (i < colorOwners.Count)
+            bool isClaimedByAny = i < colorOwners.Count && colorOwners[i] != UNCLAIMED;
+            bool isClaimedByOther = isClaimedByAny && colorOwners[i] != localClientId;
+
+            int cost = GetColorCost(i);
+            bool isUnlockedForLocal = IsColorUnlockedForClient(localClientId, i);
+            bool showPurchasableMark = cost > 0 && !isUnlockedForLocal;
+
+            // Mantiene bloqueado si está elegido por otro jugador
+            colorButtons[i].interactable = !isClaimedByOther;
+
+            // Mantiene el comportamiento original de selección
+            imagenHija.SetActive(isClaimedByAny);
+
+            // Muestra badge y texto solo en colores comprables aún no desbloqueados
+            if (purchasableBadges != null && i < purchasableBadges.Length && purchasableBadges[i] != null)
             {
-
-                colorButtons[i].interactable = (colorOwners[i] == UNCLAIMED);
-                imagenHija.SetActive(colorOwners[i] != UNCLAIMED);
-
+                purchasableBadges[i].SetActive(showPurchasableMark);
             }
-            else
+
+            if (costTexts != null && i < costTexts.Length && costTexts[i] != null)
             {
-                colorButtons[i].interactable = true;
-                imagenHija.SetActive(false);
+                costTexts[i].gameObject.SetActive(showPurchasableMark);
+                if (showPurchasableMark)
+                {
+                    costTexts[i].text = $"{cost} pts";
+                }
             }
         }
     }

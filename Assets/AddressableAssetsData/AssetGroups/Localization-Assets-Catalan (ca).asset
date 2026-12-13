@@ -27,6 +27,12 @@ MonoBehaviour:
     m_SerializedLabels:
     - Locale-ca
     FlaggedDuringContentUpdateRestriction: 0
+  - m_GUID: 332089d5e8b8a3149a13502f7bebbd8d
+    m_Address: GuanyadorText
+    m_ReadOnly: 1
+    m_SerializedLabels:
+    - Locale-ca
+    FlaggedDuringContentUpdateRestriction: 0
   - m_GUID: 3c0fd5e77a913cb4faf3e4e331977427
     m_Address: Credits
     m_ReadOnly: 1

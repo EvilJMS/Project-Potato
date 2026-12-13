@@ -51,6 +51,10 @@ MonoBehaviour:
     m_Key: button_join
     m_Metadata:
       m_Items: []
+  - m_Id: 406164028534784
+    m_Key: winner_image
+    m_Metadata:
+      m_Items: []
   m_Metadata:
     m_Items:
     - rid: 5319810230995648728
@@ -112,5 +116,10 @@ MonoBehaviour:
           - es
           - ca
           - en
+        - m_KeyId: 406164028534784
+          m_TableCodes:
+          - ca
+          - en
+          - es
         m_TypeString: UnityEngine.Texture2D, UnityEngine.CoreModule, Version=0.0.0.0,
           Culture=neutral, PublicKeyToken=null

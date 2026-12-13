@@ -63,6 +63,12 @@ MonoBehaviour:
     m_SerializedLabels:
     - Locale-en
     FlaggedDuringContentUpdateRestriction: 0
+  - m_GUID: acc308581d063b14e8b2ea98765fb177
+    m_Address: WinnerText
+    m_ReadOnly: 1
+    m_SerializedLabels:
+    - Locale-en
+    FlaggedDuringContentUpdateRestriction: 0
   - m_GUID: e890af6f1663c694fa03f0daa42fe33f
     m_Address: BotonSeleccionEnglish
     m_ReadOnly: 1

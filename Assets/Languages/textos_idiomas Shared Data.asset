@@ -13,7 +13,7 @@ MonoBehaviour:
   m_Name: textos_idiomas Shared Data
   m_EditorClassIdentifier: Unity.Localization::UnityEngine.Localization.Tables.SharedTableData
   m_TableCollectionName: textos_idiomas
-  m_TableCollectionNameGuidString: 00000000000000000000000000000000
+  m_TableCollectionNameGuidString: 73988ec3d59c7454186287c509dfc5bd
   m_Entries: []
   m_Metadata:
     m_Items: []

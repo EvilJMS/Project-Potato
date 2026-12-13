@@ -45,6 +45,12 @@ MonoBehaviour:
     m_SerializedLabels:
     - Locale-es
     FlaggedDuringContentUpdateRestriction: 0
+  - m_GUID: bde43afe3d511a74a87ddc6017a5e1cd
+    m_Address: GanadorText
+    m_ReadOnly: 1
+    m_SerializedLabels:
+    - Locale-es
+    FlaggedDuringContentUpdateRestriction: 0
   - m_GUID: c86d4e231031e914bb86f59408de64ee
     m_Address: CrearUnServidor
     m_ReadOnly: 1

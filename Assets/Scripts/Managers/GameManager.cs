@@ -714,4 +714,28 @@ public class GameManager : NetworkBehaviour
             }
         }
     }
+
+    public bool TrySpendScore(ulong clientId, int pointsCost)
+    {
+        if (!IsServer || pointsCost <= 0)
+            return pointsCost <= 0;
+
+        for (int i = 0; i < leaderboard.Count; i++)
+        {
+            if (leaderboard[i].clientId == clientId)
+            {
+                PlayerScoreData data = leaderboard[i];
+                if (data.score < pointsCost)
+                {
+                    return false;
+                }
+
+                data.score -= pointsCost;
+                leaderboard[i] = data; // Reasignar actualiza y sincroniza la NetworkList
+                return true;
+            }
+        }
+
+        return false;
+    }
 }

@@ -14,8 +14,17 @@ MonoBehaviour:
   m_EditorClassIdentifier: Unity.Addressables.Editor::UnityEditor.AddressableAssets.Settings.AddressableAssetGroup
   m_GroupName: Localization-String-Tables-Catalan (ca)
   m_GUID: 1433ac7ed271dd940b20ba4ab6e03032
-  m_SerializeEntries: []
+  m_SerializeEntries:
+  - m_GUID: e47a2b840b3f0db4fb4aa2fd4b0f23c5
+    m_Address: textos_idiomas_ca
+    m_ReadOnly: 1
+    m_SerializedLabels:
+    - Locale-ca
+    FlaggedDuringContentUpdateRestriction: 0
   m_ReadOnly: 1
   m_Settings: {fileID: 11400000, guid: a8a70e045b69aa14db28dcb7bf07ebea, type: 2}
   m_SchemaSet:
-    m_Schemas: []
+    m_Schemas:
+    - {fileID: 11400000, guid: f6b0449a989011c4bb001ed2f4f26015, type: 2}
+    - {fileID: 11400000, guid: 7a19e42823b0dfa48b4a0672a25789f4, type: 2}
+    - {fileID: 11400000, guid: a4a89776f9db1ec478550b2f95ad8239, type: 2}
