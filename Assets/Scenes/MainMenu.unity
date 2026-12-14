@@ -632,7 +632,7 @@ MonoBehaviour:
       m_Calls: []
   m_Sprite: {fileID: -1301312327316271602, guid: 4ee722b8566981049985fed11d841f8e, type: 3}
   m_Type: 0
-  m_PreserveAspect: 0
+  m_PreserveAspect: 1
   m_FillCenter: 1
   m_FillMethod: 4
   m_FillAmount: 1
@@ -1849,7 +1849,7 @@ MonoBehaviour:
       m_Calls: []
   m_Sprite: {fileID: 7650406912192396042, guid: b818325ef628ef5459460e4ae7ccc0fb, type: 3}
   m_Type: 0
-  m_PreserveAspect: 0
+  m_PreserveAspect: 1
   m_FillCenter: 1
   m_FillMethod: 4
   m_FillAmount: 1
@@ -2015,9 +2015,9 @@ MonoBehaviour:
   m_OnCullStateChanged:
     m_PersistentCalls:
       m_Calls: []
-  m_Sprite: {fileID: 10905, guid: 0000000000000000f000000000000000, type: 0}
-  m_Type: 1
-  m_PreserveAspect: 0
+  m_Sprite: {fileID: -8943144121705036655, guid: bc98ee645ec049f4f9df6ba4ef2c4703, type: 3}
+  m_Type: 0
+  m_PreserveAspect: 1
   m_FillCenter: 1
   m_FillMethod: 4
   m_FillAmount: 1
@@ -2250,15 +2250,19 @@ PrefabInstance:
       objectReference: {fileID: 0}
     - target: {fileID: 90877238405997136, guid: 0972cae17cb660940a75a1bb68ccbbd2, type: 3}
       propertyPath: 'minigameScenes.Array.data[0]'
-      value: TnTRun
+      value: FlagMinigame
       objectReference: {fileID: 0}
     - target: {fileID: 90877238405997136, guid: 0972cae17cb660940a75a1bb68ccbbd2, type: 3}
       propertyPath: 'minigameScenes.Array.data[1]'
-      value: RaceMinigame
+      value: FlagMinigame
       objectReference: {fileID: 0}
     - target: {fileID: 90877238405997136, guid: 0972cae17cb660940a75a1bb68ccbbd2, type: 3}
       propertyPath: 'minigameScenes.Array.data[2]'
-      value: RaceMinigame
+      value: FlagMinigame
+      objectReference: {fileID: 0}
+    - target: {fileID: 90877238405997136, guid: 0972cae17cb660940a75a1bb68ccbbd2, type: 3}
+      propertyPath: 'minigameScenes.Array.data[3]'
+      value: FlagMinigame
       objectReference: {fileID: 0}
     - target: {fileID: 4833147790143643068, guid: 0972cae17cb660940a75a1bb68ccbbd2, type: 3}
       propertyPath: m_Name

@@ -3,29 +3,54 @@ using UnityEngine;
 
 public class RaceTrackBuilder : MonoBehaviour
 {
-    [Header("Dimensiones Generales (Largo y Muy Ancho)")]
+    public enum TrackThemeStyle
+    {
+        ClassicGauntlet,
+        ChaosPinballRun
+    }
+
+    [Header("Estilo y Dimensiones Generales")]
+    [SerializeField] private TrackThemeStyle trackStyle = TrackThemeStyle.ChaosPinballRun;
     [SerializeField] private float trackWidth = 38f;
     [SerializeField] private float startLength = 28f;
     [SerializeField] private float rampLength = 16f;
     [SerializeField] private float rampHeight = 5f;
-    [SerializeField] private float finishLength = 32f;
+    [SerializeField] private float finishLength = 34f;
 
-    [Header("Seguridad de Bordes (PushBlocks y Checkpoints)")]
+    [Header("Prefabs Personalizados (Opcional: si va vacío, usa primitiva)")]
+    [Tooltip("Prefab de obstáculo/parachoques tipo pinball (ej. bumpers, flippers o bolos)")]
+    [SerializeField] private GameObject pinballPrefab;
+    [SerializeField] private Vector3 pinballScaleMultiplier = Vector3.one;
+
+    [Tooltip("Prefab de barra o aspa giratoria")]
+    [SerializeField] private GameObject sweeperPrefab;
+    [SerializeField] private Vector3 sweeperScaleMultiplier = Vector3.one;
+
+    [Tooltip("Prefab de plataforma móvil")]
+    [SerializeField] private GameObject movingPlatformPrefab;
+    [SerializeField] private Vector3 movingPlatformScaleMultiplier = Vector3.one;
+
+    [Tooltip("Prefab de bloque de empuje / bumper")]
+    [SerializeField] private GameObject pushBlockPrefab;
+    [SerializeField] private Vector3 pushBlockScaleMultiplier = Vector3.one;
+
+    [Header("Seguridad de Bordes y Spawn Points")]
     [SerializeField] private float pushBlockSize = 3.2f;
-    [SerializeField] private float edgeMargin = 2.0f;
-
-    [Header("Spawn Points")]
+    [SerializeField] private float edgeMargin = 2.2f;
     [SerializeField] private int spawnCount = 24;
     [SerializeField] private float spawnSpacingX = 2.5f;
     [SerializeField] private float spawnSpacingZ = 3.2f;
 
-    [Header("Materiales opcionales")]
+    [Header("Materiales Opcionales")]
     [SerializeField] private Material floorMaterial;
-    [SerializeField] private Material checkpointMaterial;
+    [SerializeField] private Material accentFloorMaterial;
     [SerializeField] private Material obstacleMaterial;
     [SerializeField] private Material finishMaterial;
 
-    private const string GeneratedRootName = "Generated_FallGuysTrack_Final";
+    [Header("Visibilidad de Triggers de Checkpoint y Meta")]
+    [SerializeField] private bool showTriggerVolumesInScene = false;
+
+    private const string GeneratedRootName = "Generated_FallGuysTrack_V2";
 
     [ContextMenu("Generar Circuito Fall Guys Completo")]
     public void GenerateTrack()
@@ -39,7 +64,7 @@ public class RaceTrackBuilder : MonoBehaviour
         float y = 0f;
         int checkpointIndex = 1;
 
-        // 01. SALIDA MUY ANCHA (PARRILLA DE SPAWNS)
+        // 01. SALIDA
         GameObject startZone = CreateFolder("01_StartZone", root.transform);
         CreateBox("StartFloor", startZone.transform,
             new Vector3(0f, y - 0.5f, z + startLength * 0.5f),
@@ -49,11 +74,11 @@ public class RaceTrackBuilder : MonoBehaviour
         CreateSpawnPoints(startZone.transform, y + 0.5f, z + 5f);
         z += startLength;
 
-        // 02. SECCIÓN 1: RAMPA DE SUBIDA + MESETA + CHECKPOINT 1 (EN EL CENTRO DE LA MESETA)
+        // 02. RAMPA + MESETA + CHECKPOINT 1
         GameObject sec1 = CreateFolder("02_Section_RampAndCheckpoint", root.transform);
         CreateRamp("Ramp_Ascent", sec1.transform,
             new Vector3(0f, y, z), trackWidth, rampLength, rampHeight,
-            floorMaterial, "Ground");
+            accentFloorMaterial != null ? accentFloorMaterial : floorMaterial, "Ground");
         z += rampLength;
         y += rampHeight;
 
@@ -68,14 +93,14 @@ public class RaceTrackBuilder : MonoBehaviour
             trackWidth, respawnOffsetZ: -2.0f);
         z += plateauLen;
 
-        // 03. SECCIÓN 2: SERIE DE 4 SALTOS ANCHOS + CHECKPOINT 2
+        // 03. SALTOS PROGRESIVOS + CHECKPOINT 2
         GameObject sec2 = CreateFolder("03_Section_JumpGaps", root.transform);
         float gap = 3.2f;
         float padLen = 11f;
 
         for (int i = 0; i < 4; i++)
         {
-            float widthFactor = 1f - (i * 0.04f); // 100%, 96%, 92%, 88% de trackWidth
+            float widthFactor = 1f - (i * 0.05f);
             CreateBox($"JumpPad_{i + 1}", sec2.transform,
                 new Vector3(0f, y - 0.5f, z + gap + padLen * 0.5f),
                 new Vector3(trackWidth * widthFactor, 1f, padLen),
@@ -85,9 +110,9 @@ public class RaceTrackBuilder : MonoBehaviour
 
         CreateCheckpoint(sec2.transform, checkpointIndex++,
             new Vector3(0f, y, z - padLen * 0.45f),
-            trackWidth * 0.88f, respawnOffsetZ: -1.5f);
+            trackWidth * 0.85f, respawnOffsetZ: -1.5f);
 
-        // 04. SECCIÓN 3: PISTA LARGA DE 4 SWEEPERS + CHECKPOINT 3
+        // 04. GIRATORIOS / SWEEPERS + CHECKPOINT 3
         GameObject sec3 = CreateFolder("04_Section_Sweepers", root.transform);
         float sweeperLen = 50f;
         CreateBox("SweeperFloor", sec3.transform,
@@ -98,19 +123,18 @@ public class RaceTrackBuilder : MonoBehaviour
         float[] sweeperOffsets = { 8f, 19f, 30f, 41f };
         Vector3[] sweeperSpeeds =
         {
-            new Vector3(0f, 80f, 0f),
-            new Vector3(0f, -105f, 0f),
-            new Vector3(0f, 125f, 0f),
-            new Vector3(0f, -140f, 0f)
+            new Vector3(0f, 85f, 0f),
+            new Vector3(0f, -110f, 0f),
+            new Vector3(0f, 130f, 0f),
+            new Vector3(0f, -145f, 0f)
         };
 
         for (int i = 0; i < sweeperOffsets.Length; i++)
         {
-            CreateSweeper(sec3.transform,
+            SpawnSweeper(sec3.transform,
                 new Vector3(0f, y + 0.65f, z + sweeperOffsets[i]),
                 trackWidth * 0.9f,
-                sweeperSpeeds[i % sweeperSpeeds.Length],
-                obstacleMaterial);
+                sweeperSpeeds[i % sweeperSpeeds.Length]);
         }
 
         CreateCheckpoint(sec3.transform, checkpointIndex++,
@@ -118,7 +142,7 @@ public class RaceTrackBuilder : MonoBehaviour
             trackWidth, respawnOffsetZ: -2.0f);
         z += sweeperLen;
 
-        // 05. SECCIÓN 4: 4 PLATAFORMAS MÓVILES ANCHAS + CHECKPOINT 4
+        // 05. PLATAFORMAS MÓVILES + CHECKPOINT 4
         GameObject sec4 = CreateFolder("05_Section_MovingPlatforms", root.transform);
         CreateBox("MovingStartLedge", sec4.transform,
             new Vector3(0f, y - 0.5f, z + 3.5f),
@@ -139,10 +163,9 @@ public class RaceTrackBuilder : MonoBehaviour
 
         for (int i = 0; i < xPositions.Length; i++)
         {
-            CreateMovingPlatform(sec4.transform,
+            SpawnMovingPlatform(sec4.transform,
                 new Vector3(xPositions[i], y - 0.5f, z + platLength * 0.5f),
-                new Vector3(platWidth, 1f, platLength),
-                floorMaterial, "Ground");
+                new Vector3(platWidth, 1f, platLength));
             z += platStepZ;
         }
 
@@ -157,28 +180,37 @@ public class RaceTrackBuilder : MonoBehaviour
             trackWidth, respawnOffsetZ: -1.5f);
         z += endPlatLen;
 
-        // 06. SECCIÓN 5: CAMPO LARGO DE BLOQUES DE EMPUJE (SIEMPRE DENTRO DEL SUELO) + CHECKPOINT 5
-        GameObject sec5 = CreateFolder("06_Section_BumpersField", root.transform);
-        float bumperLen = 42f;
+        // 06. ZONA PINBALL / BUMPERS ESCALONADOS + CHECKPOINT 5
+        GameObject sec5 = CreateFolder("06_Section_PinballAndBumpers", root.transform);
+        float bumperLen = 46f;
         CreateBox("BumperFloor", sec5.transform,
             new Vector3(0f, y - 0.5f, z + bumperLen * 0.5f),
             new Vector3(trackWidth, 1f, bumperLen),
-            floorMaterial, "Ground");
+            accentFloorMaterial != null ? accentFloorMaterial : floorMaterial, "Ground");
 
         Vector3 blockScale = new Vector3(pushBlockSize, 2.6f, pushBlockSize);
         float blockY = y + blockScale.y * 0.5f;
+        float[] rowOffsets = { 6f, 13.5f, 21f, 28.5f, 36f };
 
-        float[] rowOffsets = { 6f, 13f, 20f, 27f, 34f };
         for (int r = 0; r < rowOffsets.Length; r++)
         {
-            int blocksInRow = (r % 2 == 0) ? 4 : 3;
+            bool usePinballRow = (trackStyle == TrackThemeStyle.ChaosPinballRun) && (r % 2 == 1);
+            int itemsInRow = usePinballRow ? 5 : ((r % 2 == 0) ? 4 : 3);
             float rowZ = z + rowOffsets[r];
 
-            for (int c = 0; c < blocksInRow; c++)
+            for (int c = 0; c < itemsInRow; c++)
             {
-                float t = blocksInRow == 1 ? 0.5f : (float)c / (blocksInRow - 1);
+                float t = itemsInRow == 1 ? 0.5f : (float)c / (itemsInRow - 1);
                 float clampedX = GetSafeX(t, trackWidth, pushBlockSize, edgeMargin);
-                CreatePushBlock(sec5.transform, new Vector3(clampedX, blockY, rowZ), blockScale, obstacleMaterial);
+
+                if (usePinballRow)
+                {
+                    SpawnPinballObstacle(sec5.transform, new Vector3(clampedX, y, rowZ), blockScale);
+                }
+                else
+                {
+                    SpawnPushBlock(sec5.transform, new Vector3(clampedX, blockY, rowZ), blockScale);
+                }
             }
         }
 
@@ -187,11 +219,11 @@ public class RaceTrackBuilder : MonoBehaviour
             trackWidth, respawnOffsetZ: -2.0f);
         z += bumperLen;
 
-        // 07. SECCIÓN 6: BAJADA + OBSTÁCULOS FINALES + META
+        // 07. BAJADA + OBSTÁCULOS FINALES + META
         GameObject finishZone = CreateFolder("07_DescentAndFinish", root.transform);
         CreateRamp("Ramp_Descent", finishZone.transform,
             new Vector3(0f, y, z), trackWidth, rampLength, -rampHeight,
-            floorMaterial, "Ground");
+            accentFloorMaterial != null ? accentFloorMaterial : floorMaterial, "Ground");
         z += rampLength;
         y -= rampHeight;
 
@@ -200,22 +232,26 @@ public class RaceTrackBuilder : MonoBehaviour
             new Vector3(trackWidth, 1f, finishLength),
             floorMaterial, "Ground");
 
-        CreateSweeper(finishZone.transform,
-            new Vector3(0f, y + 0.65f, z + finishLength * 0.32f),
+        SpawnSweeper(finishZone.transform,
+            new Vector3(0f, y + 0.65f, z + finishLength * 0.30f),
             trackWidth * 0.9f,
-            new Vector3(0f, 135f, 0f),
-            obstacleMaterial);
+            new Vector3(0f, 135f, 0f));
 
-        CreateSweeper(finishZone.transform,
-            new Vector3(0f, y + 0.65f, z + finishLength * 0.62f),
+        if (trackStyle == TrackThemeStyle.ChaosPinballRun)
+        {
+            SpawnPinballObstacle(finishZone.transform, new Vector3(-trackWidth * 0.22f, y, z + finishLength * 0.48f), blockScale);
+            SpawnPinballObstacle(finishZone.transform, new Vector3(0f, y, z + finishLength * 0.52f), blockScale);
+            SpawnPinballObstacle(finishZone.transform, new Vector3(trackWidth * 0.22f, y, z + finishLength * 0.48f), blockScale);
+        }
+
+        SpawnSweeper(finishZone.transform,
+            new Vector3(0f, y + 0.65f, z + finishLength * 0.66f),
             trackWidth * 0.9f,
-            new Vector3(0f, -155f, 0f),
-            obstacleMaterial);
+            new Vector3(0f, -155f, 0f));
 
         CreateFinishLine(finishZone.transform,
             new Vector3(0f, y + 2.2f, z + finishLength - 3f),
-            new Vector3(trackWidth, 4.4f, 2f),
-            finishMaterial);
+            new Vector3(trackWidth, 4.4f, 2f));
 
         z += finishLength;
 
@@ -229,6 +265,131 @@ public class RaceTrackBuilder : MonoBehaviour
         killCol.isTrigger = true;
         killCol.size = new Vector3(trackWidth * 5f, 1f, z + 60f);
         killPlane.AddComponent<KillPlaneTrigger>();
+    }
+
+    private void SpawnPinballObstacle(Transform parent, Vector3 floorPos, Vector3 fallbackScale)
+    {
+        if (pinballPrefab != null)
+        {
+            GameObject obj = InstantiatePrefab(pinballPrefab, parent, floorPos, Quaternion.identity, pinballScaleMultiplier);
+            obj.name = "Pinball_Prefab";
+            return;
+        }
+
+        // Fallback si no hay prefab asignado: bumper cilíndrico/cúbico con PushObstacle
+        GameObject bumper = GameObject.CreatePrimitive(PrimitiveType.Cylinder);
+        bumper.name = "PinballBumper_Fallback";
+        bumper.transform.SetParent(parent, false);
+        bumper.transform.localPosition = floorPos + new Vector3(0f, 1.3f, 0f);
+        bumper.transform.localScale = new Vector3(fallbackScale.x * 0.75f, 1.3f, fallbackScale.z * 0.75f);
+
+        Rigidbody rb = bumper.AddComponent<Rigidbody>();
+        rb.isKinematic = true;
+        rb.useGravity = false;
+
+        ApplyMaterial(bumper, obstacleMaterial);
+        bumper.AddComponent<PushObstacle>();
+    }
+
+    private void SpawnSweeper(Transform parent, Vector3 centerPos, float barLength, Vector3 eulerSpeed)
+    {
+        if (sweeperPrefab != null)
+        {
+            GameObject obj = InstantiatePrefab(sweeperPrefab, parent, centerPos, Quaternion.identity, sweeperScaleMultiplier);
+            obj.name = "Sweeper_Prefab";
+
+            if (obj.GetComponent<RotatingObstacle>() == null)
+            {
+                RotatingObstacle rot = obj.AddComponent<RotatingObstacle>();
+                rot.SetRotationSpeed(eulerSpeed);
+            }
+            return;
+        }
+
+        GameObject pivot = new GameObject("SweeperPivot");
+        pivot.transform.SetParent(parent, false);
+        pivot.transform.localPosition = centerPos;
+
+        GameObject bar = GameObject.CreatePrimitive(PrimitiveType.Cube);
+        bar.name = "SweeperBar";
+        bar.transform.SetParent(pivot.transform, false);
+        bar.transform.localPosition = Vector3.zero;
+        bar.transform.localScale = new Vector3(barLength, 0.75f, 0.75f);
+
+        Rigidbody rb = bar.AddComponent<Rigidbody>();
+        rb.isKinematic = true;
+        rb.useGravity = false;
+
+        ApplyMaterial(bar, obstacleMaterial);
+        bar.AddComponent<PushObstacle>();
+
+        RotatingObstacle rotFallback = pivot.AddComponent<RotatingObstacle>();
+        rotFallback.SetRotationSpeed(eulerSpeed);
+    }
+
+    private void SpawnMovingPlatform(Transform parent, Vector3 localPos, Vector3 scale)
+    {
+        if (movingPlatformPrefab != null)
+        {
+            GameObject obj = InstantiatePrefab(movingPlatformPrefab, parent, localPos, Quaternion.identity, movingPlatformScaleMultiplier);
+            obj.name = "MovingPlatform_Prefab";
+            TrySetTag(obj, "Ground");
+            return;
+        }
+
+        GameObject plat = GameObject.CreatePrimitive(PrimitiveType.Cube);
+        plat.name = "MovingPlatform";
+        plat.transform.SetParent(parent, false);
+        plat.transform.localPosition = localPos;
+        plat.transform.localScale = scale;
+
+        TrySetTag(plat, "Ground");
+        ApplyMaterial(plat, floorMaterial);
+        plat.AddComponent<MovingPlatformObstacle>();
+    }
+
+    private void SpawnPushBlock(Transform parent, Vector3 localPos, Vector3 scale)
+    {
+        if (pushBlockPrefab != null)
+        {
+            GameObject obj = InstantiatePrefab(pushBlockPrefab, parent, localPos, Quaternion.identity, pushBlockScaleMultiplier);
+            obj.name = "PushBlock_Prefab";
+            return;
+        }
+
+        GameObject block = GameObject.CreatePrimitive(PrimitiveType.Cube);
+        block.name = "PushBlock";
+        block.transform.SetParent(parent, false);
+        block.transform.localPosition = localPos;
+        block.transform.localScale = scale;
+
+        Rigidbody rb = block.AddComponent<Rigidbody>();
+        rb.isKinematic = true;
+        rb.useGravity = false;
+
+        ApplyMaterial(block, obstacleMaterial);
+        block.AddComponent<PushObstacle>();
+    }
+
+    private GameObject InstantiatePrefab(GameObject prefab, Transform parent, Vector3 localPos, Quaternion localRot, Vector3 scaleMult)
+    {
+        GameObject instance;
+#if UNITY_EDITOR
+        if (!Application.isPlaying)
+        {
+            instance = (GameObject)UnityEditor.PrefabUtility.InstantiatePrefab(prefab, parent);
+        }
+        else
+        {
+            instance = Instantiate(prefab, parent);
+        }
+#else
+        instance = Instantiate(prefab, parent);
+#endif
+        instance.transform.localPosition = localPos;
+        instance.transform.localRotation = localRot;
+        instance.transform.localScale = Vector3.Scale(prefab.transform.localScale, scaleMult);
+        return instance;
     }
 
     private float GetSafeX(float normalizedT, float width, float objWidth, float margin)
@@ -245,6 +406,7 @@ public class RaceTrackBuilder : MonoBehaviour
         string[] oldNames =
         {
             GeneratedRootName,
+            "Generated_FallGuysTrack_Final",
             "Generated_FallGuysTrack_XXL",
             "Generated_FallGuysTrack_XL",
             "Generated_FallGuysTrack_Wide",
@@ -341,7 +503,12 @@ public class RaceTrackBuilder : MonoBehaviour
         BoxCollider col = cpObj.GetComponent<BoxCollider>();
         col.isTrigger = true;
 
-        // RespawnPoint colgado directamente de parent (sin escala heredada de cpObj)
+        Renderer rend = cpObj.GetComponent<Renderer>();
+        if (rend != null)
+        {
+            rend.enabled = showTriggerVolumesInScene;
+        }
+
         GameObject respawnChild = new GameObject($"RespawnPoint_{index}");
         respawnChild.transform.SetParent(parent, false);
         respawnChild.transform.localPosition = floorPos + new Vector3(0f, 0.8f, respawnOffsetZ);
@@ -361,68 +528,9 @@ public class RaceTrackBuilder : MonoBehaviour
             so.ApplyModifiedProperties();
         }
 #endif
-
-        Renderer rend = cpObj.GetComponent<Renderer>();
-        if (rend != null)
-        {
-            if (checkpointMaterial != null) rend.sharedMaterial = checkpointMaterial;
-            else rend.sharedMaterial.color = new Color(0.2f, 0.7f, 1f, 0.35f);
-        }
     }
 
-    private void CreateSweeper(Transform parent, Vector3 centerPos, float barLength, Vector3 eulerSpeed, Material mat)
-    {
-        GameObject pivot = new GameObject("SweeperPivot");
-        pivot.transform.SetParent(parent, false);
-        pivot.transform.localPosition = centerPos;
-
-        GameObject bar = GameObject.CreatePrimitive(PrimitiveType.Cube);
-        bar.name = "SweeperBar";
-        bar.transform.SetParent(pivot.transform, false);
-        bar.transform.localPosition = Vector3.zero;
-        bar.transform.localScale = new Vector3(barLength, 0.75f, 0.75f);
-
-        Rigidbody rb = bar.AddComponent<Rigidbody>();
-        rb.isKinematic = true;
-        rb.useGravity = false;
-
-        ApplyMaterial(bar, mat);
-        bar.AddComponent<PushObstacle>();
-
-        RotatingObstacle rot = pivot.AddComponent<RotatingObstacle>();
-        rot.SetRotationSpeed(eulerSpeed);
-    }
-
-    private void CreateMovingPlatform(Transform parent, Vector3 localPos, Vector3 scale, Material mat, string tagName)
-    {
-        GameObject plat = GameObject.CreatePrimitive(PrimitiveType.Cube);
-        plat.name = "MovingPlatform";
-        plat.transform.SetParent(parent, false);
-        plat.transform.localPosition = localPos;
-        plat.transform.localScale = scale;
-
-        TrySetTag(plat, tagName);
-        ApplyMaterial(plat, mat);
-        plat.AddComponent<MovingPlatformObstacle>();
-    }
-
-    private void CreatePushBlock(Transform parent, Vector3 localPos, Vector3 scale, Material mat)
-    {
-        GameObject block = GameObject.CreatePrimitive(PrimitiveType.Cube);
-        block.name = "PushBlock";
-        block.transform.SetParent(parent, false);
-        block.transform.localPosition = localPos;
-        block.transform.localScale = scale;
-
-        Rigidbody rb = block.AddComponent<Rigidbody>();
-        rb.isKinematic = true;
-        rb.useGravity = false;
-
-        ApplyMaterial(block, mat);
-        block.AddComponent<PushObstacle>();
-    }
-
-    private void CreateFinishLine(Transform parent, Vector3 localPos, Vector3 size, Material mat)
+    private void CreateFinishLine(Transform parent, Vector3 localPos, Vector3 size)
     {
         GameObject finishObj = GameObject.CreatePrimitive(PrimitiveType.Cube);
         finishObj.name = "FinishLineTrigger";
@@ -436,8 +544,15 @@ public class RaceTrackBuilder : MonoBehaviour
         Renderer rend = finishObj.GetComponent<Renderer>();
         if (rend != null)
         {
-            if (finishMaterial != null) rend.sharedMaterial = finishMaterial;
-            else rend.sharedMaterial.color = new Color(0.2f, 1f, 0.4f, 0.35f);
+            if (finishMaterial != null)
+            {
+                rend.sharedMaterial = finishMaterial;
+                rend.enabled = true;
+            }
+            else
+            {
+                rend.enabled = showTriggerVolumesInScene;
+            }
         }
 
         finishObj.AddComponent<FinishLineTrigger>();

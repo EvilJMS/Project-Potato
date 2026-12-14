@@ -144,11 +144,10 @@ public class RaceMinigameMode : GameModeBase
 
         if (activeRacers.Count > 0 && !activeRacers.Contains(clientId)) return;
 
-        // Evita contar dos veces al mismo jugador si toca el trigger más de una vez
         if (!finishedPlayers.Add(clientId)) return;
 
         finishedCount.Value = finishedPlayers.Count;
-        int rankIndex = finishedPlayers.Count - 1; // 0 = 1er puesto, 1 = 2do puesto...
+        int rankIndex = finishedPlayers.Count - 1;
         int pointsAwarded = rankIndex < placementPoints.Length
             ? placementPoints[rankIndex]
             : (placementPoints.Length > 0 ? placementPoints[^1] : 0);
@@ -197,7 +196,7 @@ public class RaceMinigameMode : GameModeBase
         }
         else
         {
-            Game.ReturnToLobby();
+            Game.GoToWinnerSceneServer();
         }
     }
 }

@@ -17,6 +17,12 @@ public class FlagEntity : NetworkBehaviour
     [SerializeField] private float carryHeightOffset = 1.6f;
     [SerializeField] private float clientLerpSpeed = 18f;
 
+    [Header("Cooldown de Recogida al Soltar")]
+    [SerializeField] private float selfPickupBlockDuration = 1.25f;
+
+    private ulong? blockedDropperClientId;
+    private float selfPickupBlockUntilTime;
+
     public FlagState State => flagState.Value;
     public ulong CarrierClientId => carrierClientId.Value;
     public int OccupyingTeamId => occupyingTeamId.Value;
@@ -63,6 +69,23 @@ public class FlagEntity : NetworkBehaviour
 
         initialPos = initialSpawnPoint != null ? initialSpawnPoint.position : transform.position;
         initialRot = initialSpawnPoint != null ? initialSpawnPoint.rotation : transform.rotation;
+    }
+
+    public bool CanBePickedUpByServer(ulong clientId)
+    {
+        if (!IsServer) return false;
+
+        if (blockedDropperClientId.HasValue && clientId == blockedDropperClientId.Value)
+        {
+            if (Time.time < selfPickupBlockUntilTime)
+            {
+                return false;
+            }
+
+            blockedDropperClientId = null;
+        }
+
+        return true;
     }
 
     public override void OnNetworkSpawn()
@@ -156,6 +179,9 @@ public class FlagEntity : NetworkBehaviour
         if (player == null || player.IsDeadOrRespawning || player.CarriedFlag != null)
             return;
 
+        if (flagState.Value == FlagState.Dropped && !CanBePickedUpByServer(player.OwnerClientId))
+            return;
+
         int playerTeam = CaptureFlagMode.Instance.GetPlayerTeam(player.OwnerClientId);
 
         if (flagState.Value == FlagState.AtBase && occupyingTeamId.Value >= 0)
@@ -171,6 +197,12 @@ public class FlagEntity : NetworkBehaviour
     {
         if (!IsServer || player == null) return;
         if (player.CarriedFlag != null) return;
+        if (flagState.Value == FlagState.Dropped && !CanBePickedUpByServer(player.OwnerClientId)) return;
+
+        if (blockedDropperClientId.HasValue && blockedDropperClientId.Value != player.OwnerClientId)
+        {
+            blockedDropperClientId = null;
+        }
 
         carrierClientId.Value = player.OwnerClientId;
         occupyingTeamId.Value = -1;
@@ -184,6 +216,9 @@ public class FlagEntity : NetworkBehaviour
     public void PlaceInBaseServer(int teamId, Vector3 basePosition)
     {
         if (!IsServer) return;
+
+        blockedDropperClientId = null;
+        selfPickupBlockUntilTime = 0f;
 
         ClearCarrierOnlyServer();
         occupyingTeamId.Value = teamId;
@@ -202,15 +237,35 @@ public class FlagEntity : NetworkBehaviour
     {
         if (!IsServer) return;
 
+        ulong previousCarrierId = carrierClientId.Value;
+        bool hadCarrier = previousCarrierId != ulong.MaxValue;
+
         ClearCarrierOnlyServer();
         occupyingTeamId.Value = -1;
         flagState.Value = FlagState.Dropped;
         droppedTimer = 0f;
 
+        if (hadCarrier && selfPickupBlockDuration > 0f)
+        {
+            blockedDropperClientId = previousCarrierId;
+            selfPickupBlockUntilTime = Time.time + selfPickupBlockDuration;
+        }
+        else
+        {
+            blockedDropperClientId = null;
+            selfPickupBlockUntilTime = 0f;
+        }
+
         Vector3 safePos = dropPos;
         safePos.y += 0.6f;
         transform.position = safePos;
         syncedPosition.Value = safePos;
+
+        if (TryGetComponent<Rigidbody>(out Rigidbody flagRb) && !flagRb.isKinematic)
+        {
+            flagRb.linearVelocity = Vector3.zero;
+            flagRb.angularVelocity = Vector3.zero;
+        }
 
         if (triggerCollider != null) triggerCollider.enabled = true;
     }
@@ -218,6 +273,9 @@ public class FlagEntity : NetworkBehaviour
     public void ReturnToInitialServer()
     {
         if (!IsServer) return;
+
+        blockedDropperClientId = null;
+        selfPickupBlockUntilTime = 0f;
 
         ClearCarrierOnlyServer();
         occupyingTeamId.Value = -1;

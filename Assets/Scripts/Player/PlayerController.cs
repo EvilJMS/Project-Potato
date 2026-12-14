@@ -72,6 +72,55 @@ public class PlayerController : NetworkBehaviour
     private Vector3? lastCheckpointPos;
     private Quaternion lastCheckpointRot;
 
+    [Header("Estado de Power-Ups")]
+    [SerializeField] private float baseMoveSpeed = 7f;
+    [SerializeField] private float baseJumpForce = 10f;
+
+    public readonly NetworkVariable<bool> hasFlagShieldNet = new(
+        false,
+        NetworkVariableReadPermission.Everyone,
+        NetworkVariableWritePermission.Server
+    );
+
+    public readonly NetworkVariable<bool> hasSpeedBoostNet = new(
+        false,
+        NetworkVariableReadPermission.Everyone,
+        NetworkVariableWritePermission.Server
+    );
+
+    public readonly NetworkVariable<bool> hasPlatformImmunityNet = new(
+        false,
+        NetworkVariableReadPermission.Everyone,
+        NetworkVariableWritePermission.Server
+    );
+
+    private Coroutine speedBoostRoutine;
+    private Coroutine platformImmunityRoutine;
+
+
+    public void GrantFlagShieldServer(bool enabled)
+    {
+        if (!IsServer) return;
+
+        hasFlagShieldNet.Value = enabled;
+        OnFlagShieldChangedClientRpc(enabled);
+    }
+
+    public bool TryConsumeFlagShieldServer()
+    {
+        if (!IsServer || !hasFlagShieldNet.Value) return false;
+
+        hasFlagShieldNet.Value = false;
+        OnFlagShieldChangedClientRpc(false);
+        return true;
+    }
+
+    [Rpc(SendTo.ClientsAndHost)]
+    private void OnFlagShieldChangedClientRpc(bool active)
+    {
+        // Activa o desactiva aquí tu malla/efecto visual de escudo alrededor del jugador
+    }
+
     public FlagEntity CarriedFlag => carriedFlag;
     public bool IsDeadOrRespawning => isDeadOrRespawning;
 
@@ -137,34 +186,12 @@ public class PlayerController : NetworkBehaviour
         NetworkVariableWritePermission.Server
     );
 
-    [Header("Estado de Power-Ups")]
-    [SerializeField] private float baseMoveSpeed = 7f;
-    [SerializeField] private float baseJumpForce = 10f;
 
-    public readonly NetworkVariable<bool> hasFlagShieldNet = new(
-        false,
-        NetworkVariableReadPermission.Everyone,
-        NetworkVariableWritePermission.Server
-    );
 
-    public readonly NetworkVariable<bool> hasSpeedBoostNet = new(
-        false,
-        NetworkVariableReadPermission.Everyone,
-        NetworkVariableWritePermission.Server
-    );
-
-    public readonly NetworkVariable<bool> hasPlatformImmunityNet = new(
-        false,
-        NetworkVariableReadPermission.Everyone,
-        NetworkVariableWritePermission.Server
-    );
 
     public bool HasFlagShield => hasFlagShieldNet.Value;
     public bool HasSpeedBoost => hasSpeedBoostNet.Value;
     public bool HasPlatformImmunity => hasPlatformImmunityNet.Value;
-
-    private Coroutine speedBoostRoutine;
-    private Coroutine platformImmunityRoutine;
 
 
     private void Awake()
@@ -873,6 +900,18 @@ public class PlayerController : NetworkBehaviour
     private void FixedUpdate()
     {
         if (!IsServer || rb == null) return;
+        if (externalPlatformDeltaServer.sqrMagnitude > 0.0000001f)
+        {
+            if (rb.isKinematic)
+            {
+                transform.position += externalPlatformDeltaServer;
+            }
+            else
+            {
+                rb.MovePosition(rb.position + externalPlatformDeltaServer);
+            }
+            externalPlatformDeltaServer = Vector3.zero;
+        }
         if (isDeadOrRespawning) return;
 
         bool groundDetectedNow = HasGroundBelowServer();
@@ -1005,7 +1044,7 @@ public class PlayerController : NetworkBehaviour
             pushDir.Normalize();
 
             Vector3 impulse = pushDir * meleePushForce + Vector3.up * meleeUpwardLift;
-            target.ApplyHitPushAndStunServer(impulse, meleeStunDuration, meleeHitsToDropFlag);
+            target.ApplyHitServer(target, impulse);
         }
     }
 
@@ -1303,5 +1342,57 @@ public class PlayerController : NetworkBehaviour
     {
         // Activa o desactiva aquí partículas/estela de velocidad en el jugador
     }
+
+    private Vector3 externalPlatformDeltaServer;
+
+    public void AddExternalPlatformDeltaServer(Vector3 deltaMove)
+    {
+        if (!IsServer || isDeadOrRespawning) return;
+        externalPlatformDeltaServer += deltaMove;
+    }
+
+    public void GrantPlatformImmunityServer(float durationSeconds)
+    {
+        if (!IsServer) return;
+
+        if (platformImmunityRoutine != null)
+        {
+            StopCoroutine(platformImmunityRoutine);
+            platformImmunityRoutine = null;
+        }
+
+        platformImmunityRoutine = StartCoroutine(PlatformImmunityRoutine(durationSeconds));
+    }
+
+    private IEnumerator PlatformImmunityRoutine(float durationSeconds)
+    {
+        hasPlatformImmunityNet.Value = true;
+        OnPlatformImmunityChangedClientRpc(true);
+
+        yield return new WaitForSeconds(durationSeconds);
+
+        hasPlatformImmunityNet.Value = false;
+        OnPlatformImmunityChangedClientRpc(false);
+        platformImmunityRoutine = null;
+    }
+
+    [Rpc(SendTo.ClientsAndHost)]
+    private void OnPlatformImmunityChangedClientRpc(bool active)
+    {
+        // Activa o desactiva aquí el indicador visual de inmunidad de plataformas
+    }
+
+    public void ApplyHitServer(PlayerController attacker, Vector3 knockbackForce)
+    {
+        if (!IsServer || IsDeadOrRespawning) return;
+
+        if (TryConsumeFlagShieldServer())
+        {
+            return;
+        }
+
+        ApplyHitPushAndStunServer(knockbackForce, meleeStunDuration, meleeHitsToDropFlag);
+    }
+
 
 }

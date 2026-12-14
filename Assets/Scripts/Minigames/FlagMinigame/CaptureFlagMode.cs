@@ -261,9 +261,15 @@ public class CaptureFlagMode : NetworkBehaviour
         }
     }
 
+    private bool IsIntroOrCountdownActive()
+    {
+        return MinigameIntroOverlay.Instance != null && MinigameIntroOverlay.Instance.IsCountdownActive;
+    }
+
     private void Update()
     {
         if (!IsServer || matchEnded.Value) return;
+        if (IsIntroOrCountdownActive()) return;
 
         remainingTime.Value = Mathf.Max(0f, remainingTime.Value - Time.deltaTime);
 
