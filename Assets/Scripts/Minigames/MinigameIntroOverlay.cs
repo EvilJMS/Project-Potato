@@ -3,15 +3,19 @@ using System.Collections.Generic;
 using TMPro;
 using Unity.Netcode;
 using UnityEngine;
+using UnityEngine.Localization.Settings; // <-- Añadido
 using UnityEngine.SceneManagement;
 
 public class MinigameIntroOverlay : NetworkBehaviour
 {
     public static MinigameIntroOverlay Instance { get; private set; }
 
-    [Header("Ajustes del Minijuego")]
-    [SerializeField] private string minigameTitle = "MINIJUEGO";
-    [SerializeField][TextArea(2, 4)] private string minigameDescription = "Prepárate para empezar.";
+    [Header("Localización")]
+    [SerializeField] private string localizationTable = "textos_idiomas"; // Nombre de tu tabla
+
+    [Header("Ajustes del Minijuego (Claves de Tabla)")]
+    [SerializeField] private string minigameTitleKey = "default_minigame_title";
+    [SerializeField] private string minigameDescriptionKey = "default_minigame_desc";
     [SerializeField] private float countdownDuration = 4f;
     [SerializeField] private bool autoStartOnSpawn = true;
 
@@ -42,6 +46,7 @@ public class MinigameIntroOverlay : NetworkBehaviour
 
     private Coroutine countdownRoutine;
     private float activeDuration;
+    private int currentEliminationArg = 0; // Argumento numérico opcional para Smart Strings
 
     private void Awake()
     {
@@ -53,7 +58,7 @@ public class MinigameIntroOverlay : NetworkBehaviour
 
         Instance = this;
         activeDuration = countdownDuration;
-        ApplyTextsLocal();
+        //ApplyTextsLocal();
         SetDemoCameraActive(false);
     }
 
@@ -108,20 +113,18 @@ public class MinigameIntroOverlay : NetworkBehaviour
         StartIntroCountdownServer();
     }
 
-    public void StartIntroCountdownServer(string customTitle = null, string customDescription = null, float customDuration = -1f)
+    // Ahora recibe las CLAVES y un argumento numérico opcional (ej: número de eliminados)
+    public void StartIntroCountdownServer(string titleKey = null, string descriptionKey = null, int elimArg = 0, float customDuration = -1f)
     {
         if (!IsServer) return;
 
-        if (!string.IsNullOrEmpty(customTitle))
-        {
-            minigameTitle = customTitle;
-        }
+        if (!string.IsNullOrEmpty(titleKey))
+            minigameTitleKey = titleKey;
 
-        if (!string.IsNullOrEmpty(customDescription))
-        {
-            minigameDescription = customDescription;
-        }
+        if (!string.IsNullOrEmpty(descriptionKey))
+            minigameDescriptionKey = descriptionKey;
 
+        currentEliminationArg = elimArg;
         float duration = customDuration > 0f ? customDuration : countdownDuration;
 
         if (countdownRoutine != null)
@@ -133,7 +136,7 @@ public class MinigameIntroOverlay : NetworkBehaviour
         remainingSecondsNet.Value = duration;
         isCountdownActiveNet.Value = duration > 0f;
 
-        SyncIntroContentClientRpc(minigameTitle, minigameDescription, duration, isCountdownActiveNet.Value);
+        SyncIntroContentClientRpc(minigameTitleKey, minigameDescriptionKey, currentEliminationArg, duration, isCountdownActiveNet.Value);
 
         if (duration > 0f)
         {
@@ -153,7 +156,7 @@ public class MinigameIntroOverlay : NetworkBehaviour
 
         remainingSecondsNet.Value = 0f;
         isCountdownActiveNet.Value = false;
-        SyncIntroContentClientRpc(minigameTitle, minigameDescription, activeDuration, false);
+        SyncIntroContentClientRpc(minigameTitleKey, minigameDescriptionKey, currentEliminationArg, activeDuration, false);
     }
 
     private IEnumerator CountdownRoutine(float duration)
@@ -168,7 +171,7 @@ public class MinigameIntroOverlay : NetworkBehaviour
 
         remainingSecondsNet.Value = 0f;
         isCountdownActiveNet.Value = false;
-        SyncIntroContentClientRpc(minigameTitle, minigameDescription, duration, false);
+        SyncIntroContentClientRpc(minigameTitleKey, minigameDescriptionKey, currentEliminationArg, duration, false);
         countdownRoutine = null;
     }
 
@@ -179,7 +182,20 @@ public class MinigameIntroOverlay : NetworkBehaviour
         if (overlayPanel != null && overlayPanel.activeSelf && countdownText != null)
         {
             int secondsLeft = Mathf.CeilToInt(Mathf.Max(0f, remainingSecondsNet.Value));
-            countdownText.text = secondsLeft > 0 ? $"Empieza en {secondsLeft}..." : "¡YA!";
+
+            // Traducción local de la cuenta atrás
+            if (secondsLeft > 0)
+            {
+                countdownText.text = LocalizationSettings.StringDatabase.GetLocalizedString(
+                    localizationTable, "intro_starts_in", new object[] { secondsLeft }
+                );
+            }
+            else
+            {
+                countdownText.text = LocalizationSettings.StringDatabase.GetLocalizedString(
+                    localizationTable, "intro_go"
+                );
+            }
         }
 
         UpdateDemoCamera();
@@ -215,12 +231,6 @@ public class MinigameIntroOverlay : NetworkBehaviour
         demoCamera.gameObject.SetActive(active);
     }
 
-    private void ApplyTextsLocal()
-    {
-        if (titleText != null) titleText.text = minigameTitle;
-        if (descriptionText != null) descriptionText.text = minigameDescription;
-    }
-
     private void SetPanelVisibleLocal(bool visible)
     {
         if (overlayPanel != null)
@@ -230,13 +240,94 @@ public class MinigameIntroOverlay : NetworkBehaviour
     }
 
     [Rpc(SendTo.ClientsAndHost)]
-    private void SyncIntroContentClientRpc(string title, string description, float duration, bool visible)
+    private void SyncIntroContentClientRpc(string titleKey, string descriptionKey, int elimArg, float duration, bool visible)
     {
-        minigameTitle = title;
-        minigameDescription = description;
+        minigameTitleKey = titleKey;
+        minigameDescriptionKey = descriptionKey;
+        currentEliminationArg = elimArg;
         activeDuration = duration > 0f ? duration : countdownDuration;
         ApplyTextsLocal();
         SetPanelVisibleLocal(visible);
         SetDemoCameraActive(visible);
     }
+
+    // ... dentro de MinigameIntroOverlay.cs ...
+
+    private int[] currentDescriptionArgs = System.Array.Empty<int>();
+
+    // Usa 'params int[] args' para pasar 0, 1 o varios números cómodamente
+    public void StartIntroCountdownServer(string titleKey = null, string descriptionKey = null, float customDuration = -1f, params int[] args)
+    {
+        if (!IsServer) return;
+
+        if (!string.IsNullOrEmpty(titleKey))
+            minigameTitleKey = titleKey;
+
+        if (!string.IsNullOrEmpty(descriptionKey))
+            minigameDescriptionKey = descriptionKey;
+
+        currentDescriptionArgs = args ?? System.Array.Empty<int>();
+        float duration = customDuration > 0f ? customDuration : countdownDuration;
+
+        if (countdownRoutine != null)
+        {
+            StopCoroutine(countdownRoutine);
+            countdownRoutine = null;
+        }
+
+        remainingSecondsNet.Value = duration;
+        isCountdownActiveNet.Value = duration > 0f;
+
+        SyncIntroContentClientRpc(minigameTitleKey, minigameDescriptionKey, currentDescriptionArgs, duration, isCountdownActiveNet.Value);
+
+        if (duration > 0f)
+        {
+            countdownRoutine = StartCoroutine(CountdownRoutine(duration));
+        }
+    }
+
+    private void ApplyTextsLocal()
+    {
+        if (titleText != null && !string.IsNullOrEmpty(minigameTitleKey))
+        {
+            titleText.text = LocalizationSettings.StringDatabase.GetLocalizedString(localizationTable, minigameTitleKey);
+        }
+
+        if (descriptionText != null && !string.IsNullOrEmpty(minigameDescriptionKey))
+        {
+            object[] smartArgs;
+
+            if (currentDescriptionArgs != null && currentDescriptionArgs.Length > 0)
+            {
+                smartArgs = new object[currentDescriptionArgs.Length];
+                for (int i = 0; i < currentDescriptionArgs.Length; i++)
+                {
+                    smartArgs[i] = currentDescriptionArgs[i];
+                }
+            }
+            else
+            {
+                // Respaldo seguro por si la clave por defecto del Inspector es un Smart String con {0} o {1}
+                smartArgs = new object[] { 0, 0 };
+            }
+
+            descriptionText.text = LocalizationSettings.StringDatabase.GetLocalizedString(
+                localizationTable, minigameDescriptionKey, smartArgs
+            );
+        }
+    }
+
+    [Rpc(SendTo.ClientsAndHost)]
+    private void SyncIntroContentClientRpc(string titleKey, string descriptionKey, int[] args, float duration, bool visible)
+    {
+        minigameTitleKey = titleKey;
+        minigameDescriptionKey = descriptionKey;
+        currentDescriptionArgs = args ?? System.Array.Empty<int>();
+        activeDuration = duration > 0f ? duration : countdownDuration;
+
+        ApplyTextsLocal();
+        SetPanelVisibleLocal(visible);
+        SetDemoCameraActive(visible);
+    }
+
 }

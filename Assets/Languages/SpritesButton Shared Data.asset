@@ -55,6 +55,10 @@ MonoBehaviour:
     m_Key: winner_image
     m_Metadata:
       m_Items: []
+  - m_Id: 1495252173336576
+    m_Key: lobby
+    m_Metadata:
+      m_Items: []
   m_Metadata:
     m_Items:
     - rid: 5319810230995648728
@@ -120,6 +124,11 @@ MonoBehaviour:
           m_TableCodes:
           - ca
           - en
+          - es
+        - m_KeyId: 1495252173336576
+          m_TableCodes:
+          - en
+          - ca
           - es
         m_TypeString: UnityEngine.Texture2D, UnityEngine.CoreModule, Version=0.0.0.0,
           Culture=neutral, PublicKeyToken=null

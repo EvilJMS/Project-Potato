@@ -25,7 +25,7 @@ Transform:
   m_GameObject: {fileID: 369091856664605652}
   serializedVersion: 2
   m_LocalRotation: {x: 0, y: 0, z: 0, w: 1}
-  m_LocalPosition: {x: 0.01, y: 0.02, z: 0.134}
+  m_LocalPosition: {x: -0.023, y: 0.02, z: 0.134}
   m_LocalScale: {x: 1, y: 1, z: 1}
   m_ConstrainProportionsScale: 0
   m_Children: []
@@ -161,8 +161,8 @@ MonoBehaviour:
   m_fontSizeMin: 18
   m_fontSizeMax: 72
   m_fontStyle: 0
-  m_HorizontalAlignment: 1
-  m_VerticalAlignment: 256
+  m_HorizontalAlignment: 2
+  m_VerticalAlignment: 512
   m_textAlignment: 65535
   m_characterSpacing: 0
   m_characterHorizontalScale: 1
@@ -307,7 +307,7 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: d5a57f767e5e46a458fc5d3c628d0cbb, type: 3}
   m_Name: 
   m_EditorClassIdentifier: Unity.Netcode.Runtime::Unity.Netcode.NetworkObject
-  GlobalObjectIdHash: 307171944
+  GlobalObjectIdHash: 3271243303
   InScenePlacedSourceGlobalObjectIdHash: 0
   m_InScenePlacedDisabledByDefault: 0
   DeferredDespawnTick: 0
@@ -417,6 +417,11 @@ MonoBehaviour:
   meleeHitsToDropFlag: 2
   meleeSwingClip: {fileID: 0}
   meleeVisualColor: {r: 1, g: 0.45, b: 0.1, a: 0.65}
+  moveAction: {fileID: -1680190386980627800, guid: 052faaac586de48259a63d0c4782560b, type: 3}
+  jumpAction: {fileID: -2099379676528639254, guid: 052faaac586de48259a63d0c4782560b, type: 3}
+  meleeAction: {fileID: 1120369429361536294, guid: 052faaac586de48259a63d0c4782560b, type: 3}
+  colorAction: {fileID: 0}
+  shootAction: {fileID: 0}
   userName: {fileID: 7881302166934449681}
   panel: {fileID: 0}
   menuManager: {fileID: 0}
@@ -424,9 +429,13 @@ MonoBehaviour:
   modelRoot: {fileID: 6490663803566886137}
   audioSource: {fileID: 6106836677893978804}
   jumpClip: {fileID: 8300000, guid: dc36e98614cdcae4c9197208353013c9, type: 3}
+  teamAColor: {r: 0.25, g: 0.6, b: 1, a: 1}
+  teamBColor: {r: 1, g: 0.3, b: 0.3, a: 1}
   projectilePrefab: {fileID: 8165214578518314056, guid: 7752a033a74eb0b4faf30b366c9595b5, type: 3}
   firePoint: {fileID: 1981335945737541774}
   isGrounded: 0
+  baseMoveSpeed: 7
+  baseJumpForce: 10
 --- !u!82 &6106836677893978804
 AudioSource:
   m_ObjectHideFlags: 0
@@ -826,7 +835,7 @@ PrefabInstance:
       objectReference: {fileID: 0}
     - target: {fileID: 1471895123549670523, guid: 08fe4c9c0551faa48a860c74c30d817d, type: 3}
       propertyPath: m_AnchoredPosition.y
-      value: 1.05
+      value: 1.468
       objectReference: {fileID: 0}
     - target: {fileID: 1471895123549670523, guid: 08fe4c9c0551faa48a860c74c30d817d, type: 3}
       propertyPath: m_LocalEulerAnglesHint.x

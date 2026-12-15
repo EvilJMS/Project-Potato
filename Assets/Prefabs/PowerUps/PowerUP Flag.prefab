@@ -20,9 +20,13 @@ PrefabInstance:
       propertyPath: carryPlayersOnTop
       value: 0
       objectReference: {fileID: 0}
+    - target: {fileID: 5701084924926809382, guid: 49f24190c2fae574d8c2225d2a51fa96, type: 3}
+      propertyPath: 'm_Materials.Array.data[0]'
+      value: 
+      objectReference: {fileID: 2100000, guid: 523af65f21adc614383734a748e9a6ee, type: 2}
     - target: {fileID: 6061474531585258739, guid: 49f24190c2fae574d8c2225d2a51fa96, type: 3}
       propertyPath: m_Name
-      value: PowerUP Variant
+      value: PowerUP Flag
       objectReference: {fileID: 0}
     - target: {fileID: 6869535706747186761, guid: 49f24190c2fae574d8c2225d2a51fa96, type: 3}
       propertyPath: m_LocalPosition.x
@@ -66,11 +70,11 @@ PrefabInstance:
       objectReference: {fileID: 0}
     - target: {fileID: 8816332382293829763, guid: 49f24190c2fae574d8c2225d2a51fa96, type: 3}
       propertyPath: m_InScenePlaced
-      value: 1
+      value: 0
       objectReference: {fileID: 0}
     - target: {fileID: 8816332382293829763, guid: 49f24190c2fae574d8c2225d2a51fa96, type: 3}
       propertyPath: GlobalObjectIdHash
-      value: 2009907471
+      value: 19501325
       objectReference: {fileID: 0}
     - target: {fileID: 8816332382293829763, guid: 49f24190c2fae574d8c2225d2a51fa96, type: 3}
       propertyPath: InScenePlacedSourceGlobalObjectIdHash

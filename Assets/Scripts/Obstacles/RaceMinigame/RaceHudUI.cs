@@ -4,6 +4,9 @@ using UnityEngine;
 
 public class RaceHudUI : MonoBehaviour
 {
+    [Header("Contenedor Principal")]
+    [SerializeField] private GameObject hudContainer; // Arrastra aquí el panel padre de los textos
+
     [Header("Referencias UI (TextMeshPro)")]
     [SerializeField] private TextMeshProUGUI timerText;
     [SerializeField] private TextMeshProUGUI finishersText;
@@ -13,14 +16,39 @@ public class RaceHudUI : MonoBehaviour
     [SerializeField] private string timerPrefix = "Tiempo: ";
     [SerializeField] private string finishersPrefix = "Meta: ";
 
+    private void Start()
+    {
+        SetHudVisible(false);
+    }
+
     private void Update()
     {
         RaceMinigameMode mode = RaceMinigameMode.Instance;
-        if (mode == null) return;
+
+        // Comprobar si la intro sigue activa
+        bool isIntroActive = MinigameIntroOverlay.Instance != null && MinigameIntroOverlay.Instance.IsCountdownActive;
+
+        // Ocultar si no hay modo activo o si estamos en la intro
+        if (mode == null || isIntroActive)
+        {
+            SetHudVisible(false);
+            return;
+        }
+
+        // Mostrar el HUD una vez terminada la intro
+        SetHudVisible(true);
 
         UpdateTimer(mode.RemainingTimeValue);
         UpdateFinishers(mode);
         UpdateStatusBanner(mode);
+    }
+
+    private void SetHudVisible(bool visible)
+    {
+        if (hudContainer != null && hudContainer.activeSelf != visible)
+        {
+            hudContainer.SetActive(visible);
+        }
     }
 
     private void UpdateTimer(float secondsLeft)

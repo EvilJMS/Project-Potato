@@ -2,9 +2,10 @@ using Unity.Netcode;
 using UnityEngine;
 
 [RequireComponent(typeof(Collider))]
-public class CheckpointTrigger : MonoBehaviour
+public class CheckpointTrigger : NetworkBehaviour
 {
     [SerializeField] private Transform respawnPoint;
+    [SerializeField] private ParticleSystem activationParticles;
 
     private void Reset()
     {
@@ -41,5 +42,25 @@ public class CheckpointTrigger : MonoBehaviour
             return;
 
         player.SetCheckpointServer(GetRespawnPosition(), GetRespawnRotation());
+
+        // Preparamos los parámetros para enviarlo SOLO al cliente dueño del jugador
+        ClientRpcParams clientRpcParams = new ClientRpcParams
+        {
+            Send = new ClientRpcSendParams
+            {
+                TargetClientIds = new ulong[] { player.OwnerClientId }
+            }
+        };
+
+        PlayCheckpointParticlesClientRpc(clientRpcParams);
+    }
+
+    [ClientRpc]
+    private void PlayCheckpointParticlesClientRpc(ClientRpcParams clientRpcParams = default)
+    {
+        if (activationParticles != null)
+        {
+            activationParticles.Play();
+        }
     }
 }

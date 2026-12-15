@@ -16,8 +16,80 @@ MonoBehaviour:
     m_Code: es
   m_SharedData: {fileID: 11400000, guid: 73988ec3d59c7454186287c509dfc5bd, type: 2}
   m_Metadata:
-    m_Items: []
-  m_TableData: []
+    m_Items:
+    - rid: 5319810321943363685
+  m_TableData:
+  - m_Id: 1071521361833984
+    m_Localized: Llega al final para clasificarte
+    m_Metadata:
+      m_Items: []
+  - m_Id: 1072250617081856
+    m_Localized: awaes
+    m_Metadata:
+      m_Items: []
+  - m_Id: 1072502485037056
+    m_Localized: CARRERA
+    m_Metadata:
+      m_Items: []
+  - m_Id: 1073770121146368
+    m_Localized: Empieza en {0} segundos
+    m_Metadata:
+      m_Items:
+      - rid: 5319810321943363685
+  - m_Id: 1076427783155712
+    m_Localized: 'Jugadores conectados: {0} '
+    m_Metadata:
+      m_Items:
+      - rid: 5319810321943363685
+  - m_Id: 1078775133777920
+    m_Localized: Marca {0} goles para ganar
+    m_Metadata:
+      m_Items:
+      - rid: 5319810321943363685
+  - m_Id: 1080254150225920
+    m_Localized: "\xA1F\xDATBOL!"
+    m_Metadata:
+      m_Items: []
+  - m_Id: 1080490465701888
+    m_Localized: "\xA1Marca {0} goles para ganar! Se eliminan {1} al terminar.\n"
+    m_Metadata:
+      m_Items:
+      - rid: 5319810321943363685
+  - m_Id: 1082090827558912
+    m_Localized: Captura la bandera
+    m_Metadata:
+      m_Items: []
+  - m_Id: 1082113028009984
+    m_Localized: Captura la bandera y consigue {0} puntos para ganar
+    m_Metadata:
+      m_Items:
+      - rid: 5319810321943363685
+  - m_Id: 1082130245627904
+    m_Localized: Lleva la bandera hasta tu base y consigue puntos para ganar
+    m_Metadata:
+      m_Items: []
+  - m_Id: 1089450061082624
+    m_Localized: Dropper
+    m_Metadata:
+      m_Items: []
+  - m_Id: 1089483925893120
+    m_Localized: Muevete por las plataformas y sobrevive hasta el final
+    m_Metadata:
+      m_Items: []
+  - m_Id: 1089506659020800
+    m_Localized: Muevete por las plataformas y sobrevive hasta el final
+    m_Metadata:
+      m_Items: []
   references:
     version: 2
-    RefIds: []
+    RefIds:
+    - rid: 5319810321943363685
+      type: {class: SmartFormatTag, ns: UnityEngine.Localization.Metadata, asm: Unity.Localization}
+      data:
+        m_Entries: 
+        m_SharedEntries:
+        - id: 1073770121146368
+        - id: 1076427783155712
+        - id: 1078775133777920
+        - id: 1080490465701888
+        - id: 1082113028009984

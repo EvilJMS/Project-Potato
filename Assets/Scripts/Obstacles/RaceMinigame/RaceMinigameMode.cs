@@ -1,5 +1,6 @@
 using System.Collections;
 using System.Collections.Generic;
+using TMPro; // Asegúrate de tener TextMeshPro importado
 using Unity.Netcode;
 using UnityEngine;
 
@@ -11,6 +12,11 @@ public class RaceMinigameMode : GameModeBase
     [SerializeField] private float raceDurationSeconds = 60f;
     [SerializeField] private int[] placementPoints = { 30, 20, 10, 5 }; // Puntos según orden de llegada
     [SerializeField] private bool endWhenAllFinish = true;
+
+    [Header("UI Fin de Carrera")]
+    [SerializeField] private GameObject raceFinishedPanel; // Panel o contenedor del texto
+    [SerializeField] private TMP_Text raceFinishedText;    // Opcional: por si quieres forzar el texto por código
+    [SerializeField] private float endScreenDelay = 3f;    // Segundos antes de cambiar de escena
 
     private readonly NetworkVariable<float> remainingTime = new(
         60f,
@@ -51,6 +57,12 @@ public class RaceMinigameMode : GameModeBase
         activeRacers.Clear();
         isRaceFinished = false;
 
+        // Nos aseguramos de que el cartel esté oculto al empezar
+        if (raceFinishedPanel != null)
+        {
+            raceFinishedPanel.SetActive(false);
+        }
+
         if (IsServer)
         {
             RefreshActiveRacersServer();
@@ -59,11 +71,10 @@ public class RaceMinigameMode : GameModeBase
 
             if (MinigameIntroOverlay.Instance != null)
             {
-                string elimText = Game != null && Game.EliminationsTargetThisRound > 0
-                    ? $"Se eliminan {Game.EliminationsTargetThisRound} al terminar."
-                    : "¡Cruza la meta antes que nadie!";
+                int elimCount = Game != null ? Game.EliminationsTargetThisRound : 0;
+                string descKey = elimCount > 0 ? "race_desc_elim" : "race_desc_normal";
 
-                MinigameIntroOverlay.Instance.StartIntroCountdownServer("¡CARRERA!", elimText);
+                MinigameIntroOverlay.Instance.StartIntroCountdownServer("race_title", descKey, elimCount);
             }
 
             timerRoutine = StartCoroutine(RaceTimerRoutine());
@@ -176,9 +187,21 @@ public class RaceMinigameMode : GameModeBase
             timerRoutine = null;
         }
 
-        if (Game == null) return;
+        // Iniciamos la secuencia de fin de carrera (mostrar UI -> esperar -> cambiar escena)
+        StartCoroutine(FinishSequenceRoutine());
+    }
 
-        // Prioriza eliminar a los corredores activos que no llegaron a cruzar la meta
+    private IEnumerator FinishSequenceRoutine()
+    {
+        // 1. Mostrar el texto en todos los clientes
+        ShowRaceFinishedClientRpc();
+
+        // 2. Esperar unos segundos para que los jugadores lean el mensaje
+        yield return new WaitForSeconds(endScreenDelay);
+
+        if (Game == null) yield break;
+
+        // 3. Aplicar eliminaciones y cambiar de escena
         List<ulong> nonFinishedLosers = new();
         foreach (ulong racerId in activeRacers)
         {
@@ -197,6 +220,20 @@ public class RaceMinigameMode : GameModeBase
         else
         {
             Game.GoToWinnerSceneServer();
+        }
+    }
+
+    [ClientRpc]
+    private void ShowRaceFinishedClientRpc()
+    {
+        if (raceFinishedText != null)
+        {
+            raceFinishedText.text = "CARRERA TERMINADA";
+        }
+
+        if (raceFinishedPanel != null)
+        {
+            raceFinishedPanel.SetActive(true);
         }
     }
 }

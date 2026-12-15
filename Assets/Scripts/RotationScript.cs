@@ -82,7 +82,7 @@ public class RotationScript : MonoBehaviour
         {
             if (enableDebugLogs)
             {
-                Debug.LogWarning($"[RouletteDebug][Carry] '{name}' no tiene Collider.");
+                //Debug.LogWarning($"[RouletteDebug][Carry] '{name}' no tiene Collider.");
             }
             return;
         }
@@ -104,7 +104,7 @@ public class RotationScript : MonoBehaviour
 
         if (enableDebugLogs)
         {
-            Debug.Log($"[RouletteDebug][Box] boxCenter={boxCenter}, halfExtents={halfExtents}, hits={hits.Length}");
+            //Debug.Log($"[RouletteDebug][Box] boxCenter={boxCenter}, halfExtents={halfExtents}, hits={hits.Length}");
         }
 
         // Eje de giro alrededor de la posición del obstáculo
@@ -118,7 +118,7 @@ public class RotationScript : MonoBehaviour
 
             if (enableDebugLogs)
             {
-                Debug.Log($"[RouletteDebug][Hit {i}] col='{hitCol.name}' (layer={LayerMask.LayerToName(hitCol.gameObject.layer)}), player={(player != null ? player.name : "NULL")}, isSpawned={player?.IsSpawned}, owner={player?.OwnerClientId}");
+                //Debug.Log($"[RouletteDebug][Hit {i}] col='{hitCol.name}' (layer={LayerMask.LayerToName(hitCol.gameObject.layer)}), player={(player != null ? player.name : "NULL")}, isSpawned={player?.IsSpawned}, owner={player?.OwnerClientId}");
             }
 
             if (player == null || !player.IsSpawned) continue;
@@ -137,7 +137,7 @@ public class RotationScript : MonoBehaviour
 
             if (enableDebugLogs)
             {
-                Debug.Log($"[RouletteDebug][Move] player='{player.name}', deltaMove={deltaMove.ToString("F5")}");
+                //Debug.Log($"[RouletteDebug][Move] player='{player.name}', deltaMove={deltaMove.ToString("F5")}");
             }
 
             if (deltaMove.sqrMagnitude > 0.00000001f)

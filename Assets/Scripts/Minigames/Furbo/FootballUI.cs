@@ -3,6 +3,9 @@ using UnityEngine;
 
 public class FootballUI : MonoBehaviour
 {
+    [Header("Contenedor Principal")]
+    [SerializeField] private GameObject hudContainer; // Arrastra aquí el panel padre del marcador
+
     [Header("Marcador y Tiempo")]
     [SerializeField] private TextMeshProUGUI teamAScoreText;
     [SerializeField] private TextMeshProUGUI teamBScoreText;
@@ -24,19 +27,38 @@ public class FootballUI : MonoBehaviour
             matchOverPanel.SetActive(false);
         }
 
-        RefreshUI(force: true);
+        SetHudVisible(false);
     }
 
     private void Update()
     {
-        RefreshUI(force: false);
+        FootballMode mode = FootballMode.Instance;
+        bool isIntroActive = MinigameIntroOverlay.Instance != null && MinigameIntroOverlay.Instance.IsCountdownActive;
+
+        // Ocultar mientras no exista el modo o la intro siga activa
+        if (mode == null || isIntroActive)
+        {
+            SetHudVisible(false);
+            return;
+        }
+
+        // Si el HUD estaba oculto y acaba de terminar la intro, forzamos el refresco
+        bool wasHidden = hudContainer != null && !hudContainer.activeSelf;
+        SetHudVisible(true);
+
+        RefreshUI(mode, force: wasHidden);
     }
 
-    private void RefreshUI(bool force)
+    private void SetHudVisible(bool visible)
     {
-        FootballMode mode = FootballMode.Instance;
-        if (mode == null) return;
+        if (hudContainer != null && hudContainer.activeSelf != visible)
+        {
+            hudContainer.SetActive(visible);
+        }
+    }
 
+    private void RefreshUI(FootballMode mode, bool force)
+    {
         int scoreA = mode.teamAScoreNet.Value;
         int scoreB = mode.teamBScoreNet.Value;
         int totalSeconds = Mathf.CeilToInt(Mathf.Max(0f, mode.remainingTimeNet.Value));
@@ -91,3 +113,4 @@ public class FootballUI : MonoBehaviour
         }
     }
 }
+

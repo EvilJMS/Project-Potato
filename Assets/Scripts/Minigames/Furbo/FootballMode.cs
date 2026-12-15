@@ -261,11 +261,29 @@ public class FootballMode : NetworkBehaviour
 
         if (MinigameIntroOverlay.Instance != null)
         {
-            string elimInfo = GameManager.Instance != null && GameManager.Instance.EliminationsTargetThisRound > 0
-                ? $"Se eliminan {GameManager.Instance.EliminationsTargetThisRound} al terminar."
-                : "¡Marca goles para ganar!";
+            int elimCount = GameManager.Instance != null ? GameManager.Instance.EliminationsTargetThisRound : 0;
 
-            MinigameIntroOverlay.Instance.StartIntroCountdownServer("¡FÚTBOL!", elimInfo);
+            if (elimCount > 0)
+            {
+                // Pasa goalsToWin como {0} y elimCount como {1}
+                MinigameIntroOverlay.Instance.StartIntroCountdownServer(
+                    "football_title",
+                    "football_desc_elim",
+                    -1f,
+                    goalsToWin,
+                    elimCount
+                );
+            }
+            else
+            {
+                // Pasa solo goalsToWin como {0}
+                MinigameIntroOverlay.Instance.StartIntroCountdownServer(
+                    "football_title",
+                    "football_desc",
+                    -1f,
+                    goalsToWin
+                );
+            }
         }
     }
 

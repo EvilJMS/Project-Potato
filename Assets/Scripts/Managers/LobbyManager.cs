@@ -1,6 +1,8 @@
 using TMPro;
 using Unity.Netcode;
 using UnityEngine;
+using UnityEngine.Localization; // <-- Añadido
+using UnityEngine.Localization.Settings; // <-- Añadido
 using UnityEngine.UI;
 
 public class LobbyManager : GameModeBase
@@ -26,6 +28,9 @@ public class LobbyManager : GameModeBase
         UpdateUIText(0, connectedPlayersCount.Value);
         connectedPlayersCount.OnValueChanged += UpdateUIText;
 
+        // Actualizar el texto si el jugador cambia el idioma en mitad del lobby
+        LocalizationSettings.SelectedLocaleChanged += OnLocaleChanged;
+
         if (IsServer && NetworkManager.Singleton != null)
         {
             NetworkManager.Singleton.OnClientConnectedCallback += OnClientChanged;
@@ -39,12 +44,18 @@ public class LobbyManager : GameModeBase
     protected override void OnModeEnd()
     {
         connectedPlayersCount.OnValueChanged -= UpdateUIText;
+        LocalizationSettings.SelectedLocaleChanged -= OnLocaleChanged;
 
         if (NetworkManager.Singleton != null)
         {
             NetworkManager.Singleton.OnClientConnectedCallback -= OnClientChanged;
             NetworkManager.Singleton.OnClientDisconnectCallback -= OnClientChanged;
         }
+    }
+
+    private void OnLocaleChanged(Locale newLocale)
+    {
+        UpdateUIText(connectedPlayersCount.Value, connectedPlayersCount.Value);
     }
 
     private void OnClientChanged(ulong clientId)
@@ -69,7 +80,11 @@ public class LobbyManager : GameModeBase
     {
         if (playerCountText != null)
         {
-            playerCountText.text = $"Connected Players: {newValue}";
+            playerCountText.text = LocalizationSettings.StringDatabase.GetLocalizedString(
+                "textos_idiomas",
+                "num_of_players",
+                new object[] { newValue }
+            );
         }
     }
 

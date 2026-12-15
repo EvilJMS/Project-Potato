@@ -3,6 +3,7 @@ using System.Collections;
 using System.Collections.Generic;
 using Unity.Netcode;
 using UnityEngine;
+using UnityEngine.SceneManagement; // <-- Añadido para OnLoadEventCompleted
 
 public class CaptureFlagMode : NetworkBehaviour
 {
@@ -89,6 +90,7 @@ public class CaptureFlagMode : NetworkBehaviour
     public override void OnNetworkSpawn()
     {
         base.OnNetworkSpawn();
+        Instance = this;
 
         teamScores.OnListChanged += HandleTeamScoresListChanged;
         activeTeamCountNet.OnValueChanged += HandleActiveTeamCountChanged;
@@ -96,19 +98,18 @@ public class CaptureFlagMode : NetworkBehaviour
 
         if (!IsServer) return;
 
-        remainingTime.Value = matchDurationSeconds;
-        matchEnded.Value = false;
-        winningTeam.Value = -1;
-        finishingRoutineStarted = false;
-        baseHoldTimer = 0f;
-
-        RebuildTeamsForConnectedPlayersServer();
-
         if (NetworkManager.Singleton != null)
         {
             NetworkManager.Singleton.OnClientConnectedCallback += OnClientConnectedServer;
             NetworkManager.Singleton.OnClientDisconnectCallback += OnClientDisconnectedServer;
+
+            if (NetworkManager.Singleton.SceneManager != null)
+            {
+                NetworkManager.Singleton.SceneManager.OnLoadEventCompleted += OnSceneLoadedServer;
+            }
         }
+
+        StartMatchServer();
     }
 
     public override void OnNetworkDespawn()
@@ -121,6 +122,11 @@ public class CaptureFlagMode : NetworkBehaviour
         {
             NetworkManager.Singleton.OnClientConnectedCallback -= OnClientConnectedServer;
             NetworkManager.Singleton.OnClientDisconnectCallback -= OnClientDisconnectedServer;
+
+            if (NetworkManager.Singleton.SceneManager != null)
+            {
+                NetworkManager.Singleton.SceneManager.OnLoadEventCompleted -= OnSceneLoadedServer;
+            }
         }
 
         if (Instance == this)
@@ -129,6 +135,55 @@ public class CaptureFlagMode : NetworkBehaviour
         }
 
         base.OnNetworkDespawn();
+    }
+
+    private void OnSceneLoadedServer(
+        string sceneName,
+        LoadSceneMode loadSceneMode,
+        List<ulong> clientsCompleted,
+        List<ulong> clientsTimedOut)
+    {
+        if (!IsServer) return;
+        StartMatchServer();
+    }
+
+    public void StartMatchServer()
+    {
+        if (!IsServer) return;
+
+        remainingTime.Value = matchDurationSeconds;
+        matchEnded.Value = false;
+        winningTeam.Value = -1;
+        finishingRoutineStarted = false;
+        baseHoldTimer = 0f;
+
+        RebuildTeamsForConnectedPlayersServer();
+
+        // Lanzar la intro localizada con winScore ({0}) y eliminaciones ({1})
+        if (MinigameIntroOverlay.Instance != null)
+        {
+            int elimCount = GameManager.Instance != null ? GameManager.Instance.EliminationsTargetThisRound : 0;
+
+            if (elimCount > 0)
+            {
+                MinigameIntroOverlay.Instance.StartIntroCountdownServer(
+                    "ctf_title",
+                    "ctf_desc_elim",
+                    -1f,
+                    winScore,
+                    elimCount
+                );
+            }
+            else
+            {
+                MinigameIntroOverlay.Instance.StartIntroCountdownServer(
+                    "ctf_title",
+                    "ctf_desc",
+                    -1f,
+                    winScore
+                );
+            }
+        }
     }
 
     private void HandleTeamScoresListChanged(NetworkListEvent<int> changeEvent)
@@ -253,26 +308,21 @@ public class CaptureFlagMode : NetworkBehaviour
         int next = Mathf.Min(winScore, previousScore + delta);
         teamScores[teamId] = next;
         LogDebug($"[SCORE-OK] ¡PUNTO SUMADO! Equipo {teamId}: {previousScore} -> {next}/{winScore} (delta=+{delta})");
-
         if (next >= winScore)
         {
             LogDebug($"[SCORE-WIN] Equipo {teamId} alcanzó winScore ({next}/{winScore}). Declarando ganador...");
             DeclareWinnerServer(teamId);
         }
     }
-
     private bool IsIntroOrCountdownActive()
     {
         return MinigameIntroOverlay.Instance != null && MinigameIntroOverlay.Instance.IsCountdownActive;
     }
-
     private void Update()
     {
         if (!IsServer || matchEnded.Value) return;
         if (IsIntroOrCountdownActive()) return;
-
         remainingTime.Value = Mathf.Max(0f, remainingTime.Value - Time.deltaTime);
-
         if (scoreWhileHeldInBase)
         {
             if (flagEntity == null)
@@ -288,7 +338,6 @@ public class CaptureFlagMode : NetworkBehaviour
                 {
                     Debug.Log($"[CaptureFlagMode][TICK-WAIT] Equipo={flagEntity.OccupyingTeamId}, timer={baseHoldTimer:F2}/{baseHoldIntervalSeconds:F2}");
                 }
-
                 if (baseHoldTimer >= baseHoldIntervalSeconds)
                 {
                     baseHoldTimer = 0f;
@@ -309,13 +358,11 @@ public class CaptureFlagMode : NetworkBehaviour
         {
             baseHoldTimer = 0f;
         }
-
         if (remainingTime.Value <= 0f)
         {
             int bestTeam = -1;
             int bestScore = -1;
             bool tie = false;
-
             for (int t = 0; t < teamScores.Count; t++)
             {
                 int s = teamScores[t];
@@ -330,32 +377,26 @@ public class CaptureFlagMode : NetworkBehaviour
                     tie = true;
                 }
             }
-
             LogDebug($"Tiempo agotado. Mejor puntuación={bestScore}, equipo={bestTeam}, empate={tie}");
             DeclareWinnerServer(tie ? -1 : bestTeam);
         }
     }
-
     public void DeclareWinnerServer(int winnerTeamId)
     {
         if (!IsServer || matchEnded.Value) return;
-
         winningTeam.Value = winnerTeamId;
         matchEnded.Value = true;
         LogDebug($"Ganador declarado: Equipo {winnerTeamId}");
-
         if (winnerTeamId >= 0)
         {
             AwardPointsToWinningTeamServer(winnerTeamId);
         }
-
         if (!finishingRoutineStarted)
         {
             finishingRoutineStarted = true;
             StartCoroutine(FinishMinigameRoutine());
         }
     }
-
     private void AwardPointsToWinningTeamServer(int winnerTeamId)
     {
         if (GameManager.Instance == null || NetworkManager.Singleton == null)
@@ -363,7 +404,6 @@ public class CaptureFlagMode : NetworkBehaviour
             LogDebug($"[GLOBAL-SCORE] No se pudo otorgar puntos globales: GameManager={GameManager.Instance != null}, NetMgr={NetworkManager.Singleton != null}");
             return;
         }
-
         foreach (ulong clientId in NetworkManager.Singleton.ConnectedClientsIds)
         {
             if (GetPlayerTeam(clientId) == winnerTeamId)
@@ -373,13 +413,11 @@ public class CaptureFlagMode : NetworkBehaviour
             }
         }
     }
-
     public void SchedulePlayerRespawnServer(PlayerController player)
     {
         if (!IsServer || player == null) return;
         StartCoroutine(RespawnPlayerAfterDelayRoutine(player, respawnDelaySeconds));
     }
-
     private IEnumerator RespawnPlayerAfterDelayRoutine(PlayerController player, float delay)
     {
         yield return new WaitForSeconds(delay);
@@ -388,11 +426,9 @@ public class CaptureFlagMode : NetworkBehaviour
             player.RespawnFromLavaServer();
         }
     }
-
     private IEnumerator FinishMinigameRoutine()
     {
         yield return new WaitForSeconds(3.5f);
-
         if (GameManager.Instance != null)
         {
             LogDebug("Finalizando minijuego en GameManager...");

@@ -14,7 +14,63 @@ MonoBehaviour:
   m_EditorClassIdentifier: Unity.Localization::UnityEngine.Localization.Tables.SharedTableData
   m_TableCollectionName: textos_idiomas
   m_TableCollectionNameGuidString: 73988ec3d59c7454186287c509dfc5bd
-  m_Entries: []
+  m_Entries:
+  - m_Id: 1071521361833984
+    m_Key: race_desc_normal
+    m_Metadata:
+      m_Items: []
+  - m_Id: 1072250617081856
+    m_Key: race_desc_elim
+    m_Metadata:
+      m_Items: []
+  - m_Id: 1072502485037056
+    m_Key: race_title
+    m_Metadata:
+      m_Items: []
+  - m_Id: 1073770121146368
+    m_Key: intro_starts_in
+    m_Metadata:
+      m_Items: []
+  - m_Id: 1076427783155712
+    m_Key: num_of_players
+    m_Metadata:
+      m_Items: []
+  - m_Id: 1078775133777920
+    m_Key: football_desc
+    m_Metadata:
+      m_Items: []
+  - m_Id: 1080254150225920
+    m_Key: football_title
+    m_Metadata:
+      m_Items: []
+  - m_Id: 1080490465701888
+    m_Key: football_desc_elim
+    m_Metadata:
+      m_Items: []
+  - m_Id: 1082090827558912
+    m_Key: ctf_title
+    m_Metadata:
+      m_Items: []
+  - m_Id: 1082113028009984
+    m_Key: ctf_desc
+    m_Metadata:
+      m_Items: []
+  - m_Id: 1082130245627904
+    m_Key: ctf_desc_elim
+    m_Metadata:
+      m_Items: []
+  - m_Id: 1089450061082624
+    m_Key: hex_title
+    m_Metadata:
+      m_Items: []
+  - m_Id: 1089483925893120
+    m_Key: hex_desc
+    m_Metadata:
+      m_Items: []
+  - m_Id: 1089506659020800
+    m_Key: hex_desc_elim
+    m_Metadata:
+      m_Items: []
   m_Metadata:
     m_Items: []
   m_KeyGenerator:

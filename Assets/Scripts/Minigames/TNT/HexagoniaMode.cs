@@ -159,11 +159,36 @@ public class HexagoniaMode : NetworkBehaviour
         }
 
         // 1) Esperar a que spawnee (si aplica) y termine la cuenta atrás de la intro
+        // 1) Esperar a que spawnee (si aplica) y termine la cuenta atrás de la intro
         float graceTimer = 0f;
         while (MinigameIntroOverlay.Instance == null && graceTimer < introSpawnGraceSeconds)
         {
             graceTimer += Time.deltaTime;
             yield return null;
+        }
+
+        // Iniciar la intro localizada con las claves de la imagen
+        if (MinigameIntroOverlay.Instance != null)
+        {
+            int elimCount = GameManager.Instance != null ? GameManager.Instance.EliminationsTargetThisRound : 0;
+
+            if (elimCount > 0)
+            {
+                // Pasa elimCount como {0} por si hex_desc_elim usa Smart String
+                MinigameIntroOverlay.Instance.StartIntroCountdownServer(
+                    "hex_title",
+                    "hex_desc_elim",
+                    -1f,
+                    elimCount
+                );
+            }
+            else
+            {
+                MinigameIntroOverlay.Instance.StartIntroCountdownServer(
+                    "hex_title",
+                    "hex_desc"
+                );
+            }
         }
 
         while (MinigameIntroOverlay.Instance != null && MinigameIntroOverlay.Instance.IsCountdownActive)

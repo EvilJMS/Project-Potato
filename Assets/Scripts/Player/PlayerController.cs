@@ -31,6 +31,13 @@ public class PlayerController : NetworkBehaviour
     [SerializeField] private AudioClip meleeSwingClip;
     [SerializeField] private Color meleeVisualColor = new Color(1f, 0.45f, 0.1f, 0.65f);
 
+    [Header("Input System (Actions)")]
+    [SerializeField] private InputActionReference moveAction; // Value -> Vector2 (WASD / Flechas / Stick)
+    [SerializeField] private InputActionReference jumpAction; // Button (Space)
+    [SerializeField] private InputActionReference meleeAction; // Button (ej. clic/tecla melee)
+    [SerializeField] private InputActionReference colorAction; // Button (C)
+    [SerializeField] private InputActionReference shootAction; // Button (F)
+
     [Header("Referencias UI, Modelo y Audio")]
     public TextMeshProUGUI userName;
     public GameObject panel;
@@ -737,14 +744,27 @@ public class PlayerController : NetworkBehaviour
         float h = 0f;
         float v = 0f;
 
-        if (Cursor.lockState == CursorLockMode.Locked && Keyboard.current != null)
+        if (Cursor.lockState == CursorLockMode.Locked)
         {
-            if (Keyboard.current.aKey.isPressed || Keyboard.current.leftArrowKey.isPressed) h -= 1f;
-            if (Keyboard.current.dKey.isPressed || Keyboard.current.rightArrowKey.isPressed) h += 1f;
-            if (Keyboard.current.sKey.isPressed || Keyboard.current.downArrowKey.isPressed) v -= 1f;
-            if (Keyboard.current.wKey.isPressed || Keyboard.current.upArrowKey.isPressed) v += 1f;
+            if (moveAction != null && moveAction.action != null)
+            {
+                Vector2 moveInput = moveAction.action.ReadValue<Vector2>();
+                h = moveInput.x;
+                v = moveInput.y;
+            }
+            else if (Keyboard.current != null)
+            {
+                if (Keyboard.current.aKey.isPressed || Keyboard.current.leftArrowKey.isPressed) h -= 1f;
+                if (Keyboard.current.dKey.isPressed || Keyboard.current.rightArrowKey.isPressed) h += 1f;
+                if (Keyboard.current.sKey.isPressed || Keyboard.current.downArrowKey.isPressed) v -= 1f;
+                if (Keyboard.current.wKey.isPressed || Keyboard.current.upArrowKey.isPressed) v += 1f;
+            }
 
-            if (Keyboard.current.spaceKey.wasPressedThisFrame)
+            bool jumpPressed = jumpAction != null && jumpAction.action != null
+                ? jumpAction.action.WasPressedThisFrame()
+                : (Keyboard.current != null && Keyboard.current.spaceKey.wasPressedThisFrame);
+
+            if (jumpPressed)
             {
                 if (!isStunnedNet.Value && !isDeadOrRespawning && (isGrounded || coyoteTimer > 0f))
                 {
@@ -753,7 +773,11 @@ public class PlayerController : NetworkBehaviour
                 RequestJumpServerRpc();
             }
 
-            if (Keyboard.current[meleeKey].wasPressedThisFrame)
+            bool meleePressed = meleeAction != null && meleeAction.action != null
+                ? meleeAction.action.WasPressedThisFrame()
+                : (Keyboard.current != null && Keyboard.current[meleeKey].wasPressedThisFrame);
+
+            if (meleePressed)
             {
                 if (!isStunnedNet.Value && !isDeadOrRespawning && Time.time - lastMeleeTimeServer >= meleeCooldown)
                 {
@@ -762,12 +786,20 @@ public class PlayerController : NetworkBehaviour
                 RequestMeleeAttackServerRpc();
             }
 
-            if (Keyboard.current.cKey.wasPressedThisFrame)
+            bool colorPressed = colorAction != null && colorAction.action != null
+                ? colorAction.action.WasPressedThisFrame()
+                : (Keyboard.current != null && Keyboard.current.cKey.wasPressedThisFrame);
+
+            if (colorPressed)
             {
                 RequestColorChangeServerRpc();
             }
 
-            if (Keyboard.current.fKey.wasPressedThisFrame)
+            bool shootPressed = shootAction != null && shootAction.action != null
+                ? shootAction.action.WasPressedThisFrame()
+                : (Keyboard.current != null && Keyboard.current.fKey.wasPressedThisFrame);
+
+            if (shootPressed)
             {
                 if (!isStunnedNet.Value && !isDeadOrRespawning)
                 {
