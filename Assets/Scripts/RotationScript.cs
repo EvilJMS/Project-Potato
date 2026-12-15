@@ -38,10 +38,7 @@ public class RotationScript : MonoBehaviour
             col = GetComponentInChildren<Collider>();
         }
 
-        if (enableDebugLogs)
-        {
-            Debug.Log($"[RouletteDebug][Awake] obj='{name}', col={(col != null ? col.GetType().Name : "NULL")}, pos={transform.position}, scale={transform.localScale}");
-        }
+        
     }
 
     private void FixedUpdate()
@@ -51,10 +48,7 @@ public class RotationScript : MonoBehaviour
 
         if (!isServer)
         {
-            if (enableDebugLogs)
-            {
-                Debug.LogWarning($"[RouletteDebug][FixedUpdate] Saltado porque IsListening={isNetListening} e IsServer={isServer} en '{name}'.");
-            }
+            
             return;
         }
 

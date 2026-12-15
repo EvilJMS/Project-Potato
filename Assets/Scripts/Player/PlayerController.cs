@@ -13,11 +13,18 @@ public class PlayerController : NetworkBehaviour
     [Header("Movimiento y Salto")]
     public float speed = 5f;
     public float jumpForce = 5f;
+    // Añade esta variable en tu clase
+    private float lastJumpTime = -1f;
     [SerializeField] private float coyoteTime = 0.14f;
     [SerializeField] private float knockbackDuration = 0.25f;
     [SerializeField] private LayerMask groundMask = ~0;
     [SerializeField] private Transform groundCheckPoint;
     [SerializeField] private float groundCheckRadius = 0.35f;
+    private float clientLastJumpTime = -10f;
+    private float serverLastJumpTime = -10f;
+    [SerializeField] private float jumpCooldown = 0.25f;
+    private float clientCoyoteTimer = 0f;
+
 
     [Header("Golpe Cuerpo a Cuerpo (Empuje + Stun)")]
     [SerializeField] private Key meleeKey = Key.Q;
@@ -733,6 +740,16 @@ public class PlayerController : NetworkBehaviour
 
         if (!IsOwner) return;
 
+        // Actualizamos el coyoteTimer local del cliente usando isGroundedNet.Value
+        if (isGroundedNet.Value && (Time.time - clientLastJumpTime >= jumpCooldown))
+        {
+            clientCoyoteTimer = coyoteTime;
+        }
+        else
+        {
+            clientCoyoteTimer = Mathf.Max(0f, clientCoyoteTimer - Time.deltaTime);
+        }
+
         HandleCursorOnClick();
 
         if (IsMinigameCountdownActive())
@@ -766,11 +783,19 @@ public class PlayerController : NetworkBehaviour
 
             if (jumpPressed)
             {
-                if (!isStunnedNet.Value && !isDeadOrRespawning && (isGrounded || coyoteTimer > 0f))
+                bool canJump = !isStunnedNet.Value
+                               && !isDeadOrRespawning
+                               && (isGroundedNet.Value || clientCoyoteTimer > 0f)
+                               && (Time.time - clientLastJumpTime >= jumpCooldown);
+
+                if (canJump)
                 {
+                    clientLastJumpTime = Time.time;
+                    clientCoyoteTimer = 0f;
+
                     animBridge?.NotifyJump();
+                    RequestJumpServerRpc();
                 }
-                RequestJumpServerRpc();
             }
 
             bool meleePressed = meleeAction != null && meleeAction.action != null
@@ -786,32 +811,12 @@ public class PlayerController : NetworkBehaviour
                 RequestMeleeAttackServerRpc();
             }
 
-            bool colorPressed = colorAction != null && colorAction.action != null
-                ? colorAction.action.WasPressedThisFrame()
-                : (Keyboard.current != null && Keyboard.current.cKey.wasPressedThisFrame);
-
-            if (colorPressed)
-            {
-                RequestColorChangeServerRpc();
-            }
-
-            bool shootPressed = shootAction != null && shootAction.action != null
-                ? shootAction.action.WasPressedThisFrame()
-                : (Keyboard.current != null && Keyboard.current.fKey.wasPressedThisFrame);
-
-            if (shootPressed)
-            {
-                if (!isStunnedNet.Value && !isDeadOrRespawning)
-                {
-                    animBridge?.NotifyAttack();
-                }
-                RequestShootServerRpc();
-            }
         }
 
         Vector3 desiredMove = ComputeCameraRelativeDirection(h, v);
         SendInputIfChanged(desiredMove);
     }
+
 
     private void HandleCursorOnClick()
     {
@@ -1010,14 +1015,19 @@ public class PlayerController : NetworkBehaviour
         inputVector = newInput;
     }
 
+    // 1. Añade estas variables arriba en tu PlayerController
     [Rpc(SendTo.Server, InvokePermission = RpcInvokePermission.Everyone)]
     private void RequestJumpServerRpc()
     {
         if (IsMinigameCountdownActive()) return;
         if (rb == null || isDeadOrRespawning || stunTimer > 0f) return;
 
+        if (Time.time - serverLastJumpTime < jumpCooldown) return;
+
         if (isGrounded || coyoteTimer > 0f)
         {
+            serverLastJumpTime = Time.time;
+
             Vector3 vel = rb.linearVelocity;
             if (vel.y < 0f) vel.y = 0f;
             rb.linearVelocity = vel;
@@ -1031,6 +1041,8 @@ public class PlayerController : NetworkBehaviour
             coyoteTimer = 0f;
         }
     }
+
+
 
     [Rpc(SendTo.Server, InvokePermission = RpcInvokePermission.Everyone)]
     public void RequestMeleeAttackServerRpc()
@@ -1120,7 +1132,8 @@ public class PlayerController : NetworkBehaviour
         Renderer rend = slashFx.GetComponent<Renderer>();
         if (rend != null)
         {
-            rend.material.color = meleeVisualColor;
+            //rend.material.color = meleeVisualColor;
+            rend.enabled = false;
         }
 
         Destroy(slashFx, 0.16f);
@@ -1141,29 +1154,6 @@ public class PlayerController : NetworkBehaviour
         playerColor.Value = newColor;
     }
 
-    [Rpc(SendTo.Server, InvokePermission = RpcInvokePermission.Everyone)]
-    private void RequestShootServerRpc()
-    {
-        if (projectilePrefab == null || isDeadOrRespawning || stunTimer > 0f) return;
-
-        NotifyAttackClientRpc();
-
-        Vector3 spawnPos = firePoint != null
-            ? firePoint.position
-            : transform.position + (transform.forward * 1.2f) + Vector3.up * 0.5f;
-
-        GameObject projectileInstance = Instantiate(projectilePrefab, spawnPos, transform.rotation);
-
-        if (projectileInstance.TryGetComponent<ProjectilScript>(out ProjectilScript projScript))
-        {
-            projScript.ShooterClientId = OwnerClientId;
-        }
-
-        if (projectileInstance.TryGetComponent<NetworkObject>(out NetworkObject netObj))
-        {
-            netObj.Spawn(true);
-        }
-    }
 
     [Rpc(SendTo.Server, InvokePermission = RpcInvokePermission.Everyone)]
     public void RequestNameChangeServerRpc(string nuevoNombre)
@@ -1208,8 +1198,9 @@ public class PlayerController : NetworkBehaviour
     private void OnCollisionEnter(Collision collision)
     {
         if (!IsServer) return;
+        if (Time.time - serverLastJumpTime < jumpCooldown) return;
 
-        if (IsValidGroundCollider(collision.collider))
+        if (IsValidGroundCollision(collision))
         {
             isGrounded = true;
             isGroundedNet.Value = true;
@@ -1220,8 +1211,9 @@ public class PlayerController : NetworkBehaviour
     private void OnCollisionStay(Collision collision)
     {
         if (!IsServer) return;
+        if (Time.time - serverLastJumpTime < jumpCooldown) return;
 
-        if (IsValidGroundCollider(collision.collider))
+        if (IsValidGroundCollision(collision))
         {
             isGrounded = true;
             isGroundedNet.Value = true;
@@ -1235,10 +1227,36 @@ public class PlayerController : NetworkBehaviour
 
         if (IsValidGroundCollider(collision.collider))
         {
+            // Si acaba de saltar, forzamos false directamente
+            if (Time.time - serverLastJumpTime < jumpCooldown)
+            {
+                isGrounded = false;
+                isGroundedNet.Value = false;
+                return;
+            }
+
             isGrounded = HasGroundBelowServer();
             isGroundedNet.Value = isGrounded;
         }
     }
+
+    // Nuevo método auxiliar que valida el collider Y que el contacto sea por debajo (no una pared)
+    private bool IsValidGroundCollision(Collision collision)
+    {
+        if (!IsValidGroundCollider(collision.collider)) return false;
+
+        for (int i = 0; i < collision.contactCount; i++)
+        {
+            // normal.y > 0.6f equivale a superficies con menos de ~53 grados de inclinación
+            if (collision.GetContact(i).normal.y > 0.6f)
+            {
+                return true;
+            }
+        }
+
+        return false;
+    }
+
 
     public void SetColorFromServer(Color newColor)
     {

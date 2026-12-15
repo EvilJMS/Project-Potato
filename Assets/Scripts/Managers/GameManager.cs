@@ -22,14 +22,13 @@ public class GameManager : NetworkBehaviour
 
     [Header("Eliminación por Jugadores y Rondas Restantes")]
     [SerializeField] private bool enableRoundEliminations = true;
-    [SerializeField] private int targetFinalistsInLastRound = 2; // 2 = 1v1 en la última ronda
+    [SerializeField] private int targetFinalistsInLastRound = 2;
     [SerializeField] private Vector3 spectatorOffset = new Vector3(0f, 18f, 0f);
 
     [Header("Puntos por Posición Final")]
-    [SerializeField] private int[] pointsByPlacement = { 100, 75, 50, 35, 25, 15, 10, 5 }; // Índice 0 = 1º puesto
-    [SerializeField] private int fallbackParticipationPoints = 5; // Puntos mínimos si hay más jugadores que puestos en el array
+    [SerializeField] private int[] pointsByPlacement = { 100, 75, 50, 35, 25, 15, 10, 5 };
+    [SerializeField] private int fallbackParticipationPoints = 5;
 
-    // Guarda los clientId en el orden en que fueron eliminados (el primero de la lista es el peor puesto)
     private readonly List<ulong> eliminationOrder = new();
 
     public readonly NetworkVariable<int> maxRounds = new(
@@ -86,7 +85,7 @@ public class GameManager : NetworkBehaviour
         }
     }
 
-    public NetworkList<PlayerScoreData> leaderboard;
+    public NetworkList<PlayerScoreData> leaderboard = new();
 
     private readonly List<string> shuffledMinigameQueue = new();
     private readonly HashSet<ulong> aliveClientIds = new();
@@ -103,7 +102,6 @@ public class GameManager : NetworkBehaviour
         {
             Instance = this;
             DontDestroyOnLoad(gameObject);
-            leaderboard = new NetworkList<PlayerScoreData>();
         }
         else if (Instance != this)
         {
@@ -223,6 +221,8 @@ public class GameManager : NetworkBehaviour
 
     private void EnsurePlayerInLeaderboard(ulong clientId)
     {
+        if (!IsServer || leaderboard == null) return;
+
         for (int i = 0; i < leaderboard.Count; i++)
         {
             if (leaderboard[i].clientId == clientId) return;
@@ -238,7 +238,9 @@ public class GameManager : NetworkBehaviour
 
     public void AddScore(ulong clientId, int points)
     {
-        if (!IsServer) return;
+        if (!IsServer || leaderboard == null) return;
+
+        EnsurePlayerInLeaderboard(clientId);
 
         for (int i = 0; i < leaderboard.Count; i++)
         {
@@ -282,7 +284,6 @@ public class GameManager : NetworkBehaviour
 
         return $"Player {clientId}";
     }
-
     private int CalculateRoundsForPlayerCount(int playerCount)
     {
         if (!scaleRoundsByPlayerCount)
@@ -322,13 +323,14 @@ public class GameManager : NetworkBehaviour
     {
         aliveClientIds.Clear();
         eliminatedClientIds.Clear();
-        eliminationOrder.Clear(); // <-- Limpiamos el historial al empezar partida
+        eliminationOrder.Clear();
         eliminationsDoneThisRound = 0;
 
         if (NetworkManager.Singleton != null)
         {
             foreach (var client in NetworkManager.Singleton.ConnectedClientsList)
             {
+                EnsurePlayerInLeaderboard(client.ClientId);
                 aliveClientIds.Add(client.ClientId);
             }
         }
@@ -340,6 +342,7 @@ public class GameManager : NetworkBehaviour
             {
                 if (p != null && p.IsSpawned)
                 {
+                    EnsurePlayerInLeaderboard(p.OwnerClientId);
                     aliveClientIds.Add(p.OwnerClientId);
                 }
             }
@@ -363,7 +366,6 @@ public class GameManager : NetworkBehaviour
 
         if (roundsLeftIncludingCurrent <= 1)
         {
-            // Última ronda: deja 1 ganador vivo
             eliminationsTargetThisRound.Value = alive - 1;
             return;
         }
@@ -393,7 +395,7 @@ public class GameManager : NetworkBehaviour
         }
 
         eliminatedClientIds.Add(id);
-        eliminationOrder.Add(id); // <-- Guardamos el orden exacto en que fue eliminado
+        eliminationOrder.Add(id);
         eliminationsDoneThisRound++;
         alivePlayersCount.Value = aliveClientIds.Count;
 
@@ -468,7 +470,7 @@ public class GameManager : NetworkBehaviour
     {
         aliveClientIds.Clear();
         eliminatedClientIds.Clear();
-        eliminationOrder.Clear(); // <-- Limpiamos también al volver al lobby
+        eliminationOrder.Clear();
         eliminationsDoneThisRound = 0;
         alivePlayersCount.Value = 0;
         eliminationsTargetThisRound.Value = 0;
@@ -486,7 +488,6 @@ public class GameManager : NetworkBehaviour
         }
         return null;
     }
-
     public void ResetAllReadyStatesServer()
     {
         if (!IsServer) return;
@@ -622,7 +623,6 @@ public class GameManager : NetworkBehaviour
         ulong winnerId = ResolveWinnerClientIdServer();
         winnerClientIdNet.Value = winnerId;
 
-        // Calculamos posiciones finales y damos los puntos correspondientes
         AwardPointsByFinalPlacementServer(winnerId);
 
         currentRound.Value = 0;
@@ -637,18 +637,21 @@ public class GameManager : NetworkBehaviour
             ReturnToLobby();
         }
     }
+
     private void AwardPointsByFinalPlacementServer(ulong winnerId)
     {
-        // Construimos la lista completa desde el 1º puesto hasta el último
         List<ulong> finalRanking = new();
 
-        // 1. El ganador va primero (Posición 1)
-        if (winnerId != 0 || aliveClientIds.Contains(0))
+        finalRanking.Add(winnerId);
+
+        foreach (ulong aliveId in aliveClientIds)
         {
-            finalRanking.Add(winnerId);
+            if (!finalRanking.Contains(aliveId))
+            {
+                finalRanking.Add(aliveId);
+            }
         }
 
-        // 2. Añadimos al resto en orden inverso (el último en ser eliminado queda 2º, etc.)
         for (int i = eliminationOrder.Count - 1; i >= 0; i--)
         {
             ulong id = eliminationOrder[i];
@@ -658,7 +661,17 @@ public class GameManager : NetworkBehaviour
             }
         }
 
-        // 3. Repartimos los puntos según su índice (0 = 1º, 1 = 2º, 2 = 3º...)
+        if (NetworkManager.Singleton != null)
+        {
+            foreach (ulong connectedId in NetworkManager.Singleton.ConnectedClientsIds)
+            {
+                if (!finalRanking.Contains(connectedId))
+                {
+                    finalRanking.Add(connectedId);
+                }
+            }
+        }
+
         for (int placeIndex = 0; placeIndex < finalRanking.Count; placeIndex++)
         {
             ulong clientId = finalRanking[placeIndex];
@@ -673,7 +686,6 @@ public class GameManager : NetworkBehaviour
 
     private ulong ResolveWinnerClientIdServer()
     {
-        // Quien quede vivo al final de las rondas (o el último jugador vivo restante)
         foreach (ulong aliveId in aliveClientIds)
         {
             return aliveId;
@@ -701,7 +713,9 @@ public class GameManager : NetworkBehaviour
 
     public void UpdatePlayerNameServer(ulong clientId, FixedString32Bytes newName)
     {
-        if (!IsServer) return;
+        if (!IsServer || leaderboard == null) return;
+
+        EnsurePlayerInLeaderboard(clientId);
 
         for (int i = 0; i < leaderboard.Count; i++)
         {
@@ -709,7 +723,7 @@ public class GameManager : NetworkBehaviour
             {
                 PlayerScoreData data = leaderboard[i];
                 data.playerName = newName;
-                leaderboard[i] = data; // Al reasignar el elemento, Netcode sincroniza el cambio con todos
+                leaderboard[i] = data;
                 break;
             }
         }
@@ -719,6 +733,8 @@ public class GameManager : NetworkBehaviour
     {
         if (!IsServer || pointsCost <= 0)
             return pointsCost <= 0;
+
+        if (leaderboard == null) return false;
 
         for (int i = 0; i < leaderboard.Count; i++)
         {
@@ -731,7 +747,7 @@ public class GameManager : NetworkBehaviour
                 }
 
                 data.score -= pointsCost;
-                leaderboard[i] = data; // Reasignar actualiza y sincroniza la NetworkList
+                leaderboard[i] = data;
                 return true;
             }
         }

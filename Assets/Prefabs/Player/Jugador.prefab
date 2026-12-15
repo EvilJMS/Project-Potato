@@ -407,6 +407,7 @@ MonoBehaviour:
     m_Bits: 4294967295
   groundCheckPoint: {fileID: 0}
   groundCheckRadius: 0.35
+  jumpCooldown: 0.25
   meleeKey: 31
   meleeCooldown: 0.7
   meleeRange: 2.2
@@ -416,7 +417,7 @@ MonoBehaviour:
   meleeUpwardLift: 2.5
   meleeHitsToDropFlag: 2
   meleeSwingClip: {fileID: 0}
-  meleeVisualColor: {r: 1, g: 0.45, b: 0.1, a: 0.65}
+  meleeVisualColor: {r: 1, g: 0.45, b: 0.1, a: 0}
   moveAction: {fileID: -1680190386980627800, guid: 052faaac586de48259a63d0c4782560b, type: 3}
   jumpAction: {fileID: -2099379676528639254, guid: 052faaac586de48259a63d0c4782560b, type: 3}
   meleeAction: {fileID: 1120369429361536294, guid: 052faaac586de48259a63d0c4782560b, type: 3}
