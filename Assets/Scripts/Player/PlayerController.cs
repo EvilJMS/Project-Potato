@@ -89,6 +89,9 @@ public class PlayerController : NetworkBehaviour
     [Header("Estado de Power-Ups")]
     [SerializeField] private float baseMoveSpeed = 7f;
     [SerializeField] private float baseJumpForce = 10f;
+    [Header("Visual Escudo de Bandera")]
+    [SerializeField] private GameObject flagShieldVisual;
+
 
     public readonly NetworkVariable<bool> hasFlagShieldNet = new(
         false,
@@ -132,7 +135,10 @@ public class PlayerController : NetworkBehaviour
     [Rpc(SendTo.ClientsAndHost)]
     private void OnFlagShieldChangedClientRpc(bool active)
     {
-        // Activa o desactiva aquí tu malla/efecto visual de escudo alrededor del jugador
+        if (flagShieldVisual != null)
+        {
+            flagShieldVisual.SetActive(active);
+        }
     }
 
     public FlagEntity CarriedFlag => carriedFlag;

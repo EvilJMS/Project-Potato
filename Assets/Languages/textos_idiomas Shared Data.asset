@@ -71,6 +71,18 @@ MonoBehaviour:
     m_Key: hex_desc_elim
     m_Metadata:
       m_Items: []
+  - m_Id: 1772196253151232
+    m_Key: opciones
+    m_Metadata:
+      m_Items: []
+  - m_Id: 1772266318999552
+    m_Key: Sensibility
+    m_Metadata:
+      m_Items: []
+  - m_Id: 1774013724766208
+    m_Key: Pausa
+    m_Metadata:
+      m_Items: []
   m_Metadata:
     m_Items: []
   m_KeyGenerator:

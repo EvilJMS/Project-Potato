@@ -8,14 +8,18 @@ public class PausaManager : MonoBehaviour
 
     [Header("UI de Pausa")]
     [SerializeField] public GameObject panel;
+    [SerializeField] private GameObject optionsPanel;
 
     [Header("Selección de Colores (Solo en Lobby)")]
     [SerializeField] private GameObject colorSelectionPanel;
     [SerializeField] private string lobbySceneName = "Lobby";
 
     public bool IsPaused => panel != null && panel.activeSelf;
+    public bool IsOptionsOpen => isOptionsOpen && optionsPanel != null && optionsPanel.activeSelf;
     public bool IsColorPanelOpen => colorSelectionPanel != null && colorSelectionPanel.activeSelf;
     public bool IsInLobby => SceneManager.GetActiveScene().name == lobbySceneName;
+
+    private bool isOptionsOpen;
 
     private void Awake()
     {
@@ -32,6 +36,8 @@ public class PausaManager : MonoBehaviour
         {
             panel.SetActive(false);
         }
+
+        SetOptionsPanelState(false);
 
         if (colorSelectionPanel != null)
         {
@@ -60,6 +66,8 @@ public class PausaManager : MonoBehaviour
 
     private void OnActiveSceneChanged(Scene previousScene, Scene newScene)
     {
+        SetOptionsPanelState(false);
+
         if (newScene.name != lobbySceneName && colorSelectionPanel != null)
         {
             colorSelectionPanel.SetActive(false);
@@ -71,6 +79,31 @@ public class PausaManager : MonoBehaviour
         if (Keyboard.current != null && Keyboard.current.escapeKey.wasPressedThisFrame)
         {
             TogglePausa();
+        }
+    }
+
+    public void ToggleOptions()
+    {
+        SetOptionsPanelState(!isOptionsOpen);
+    }
+
+    public void OpenOptions()
+    {
+        SetOptionsPanelState(true);
+    }
+
+    public void CloseOptions()
+    {
+        SetOptionsPanelState(false);
+    }
+
+    private void SetOptionsPanelState(bool open)
+    {
+        isOptionsOpen = open;
+
+        if (optionsPanel != null)
+        {
+            optionsPanel.SetActive(open);
         }
     }
 
@@ -97,6 +130,7 @@ public class PausaManager : MonoBehaviour
         if (panel == null) return;
 
         panel.SetActive(true);
+        SetOptionsPanelState(false);
 
         if (colorSelectionPanel != null)
         {
@@ -112,6 +146,11 @@ public class PausaManager : MonoBehaviour
         if (panel == null) return;
 
         panel.SetActive(false);
+
+        if (isOptionsOpen)
+        {
+            SetOptionsPanelState(false);
+        }
 
         if (colorSelectionPanel != null)
         {

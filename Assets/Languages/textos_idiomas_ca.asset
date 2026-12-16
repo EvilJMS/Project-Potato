@@ -81,6 +81,18 @@ MonoBehaviour:
     m_Localized: Moute per les plataformes i sobreviu fins al final
     m_Metadata:
       m_Items: []
+  - m_Id: 1772196253151232
+    m_Localized: Opcions
+    m_Metadata:
+      m_Items: []
+  - m_Id: 1772266318999552
+    m_Localized: Sensibilitat
+    m_Metadata:
+      m_Items: []
+  - m_Id: 1774013724766208
+    m_Localized: Pausa
+    m_Metadata:
+      m_Items: []
   references:
     version: 2
     RefIds:

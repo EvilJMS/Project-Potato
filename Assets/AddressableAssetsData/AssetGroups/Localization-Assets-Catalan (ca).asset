@@ -51,6 +51,12 @@ MonoBehaviour:
     m_SerializedLabels:
     - Locale-ca
     FlaggedDuringContentUpdateRestriction: 0
+  - m_GUID: b97a4814f0544684fbfdf07c70be3403
+    m_Address: Recurso 77
+    m_ReadOnly: 1
+    m_SerializedLabels:
+    - Locale-ca
+    FlaggedDuringContentUpdateRestriction: 0
   - m_GUID: cfb52c5fec68bfa468a14bc11be6af29
     m_Address: BotonSeleccionCatalan
     m_ReadOnly: 1

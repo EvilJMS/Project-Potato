@@ -80,6 +80,18 @@ MonoBehaviour:
     m_Localized: Muevete por las plataformas y sobrevive hasta el final
     m_Metadata:
       m_Items: []
+  - m_Id: 1772196253151232
+    m_Localized: Opciones
+    m_Metadata:
+      m_Items: []
+  - m_Id: 1772266318999552
+    m_Localized: Sensibilidad
+    m_Metadata:
+      m_Items: []
+  - m_Id: 1774013724766208
+    m_Localized: Pausa
+    m_Metadata:
+      m_Items: []
   references:
     version: 2
     RefIds:

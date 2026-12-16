@@ -14,6 +14,10 @@ public class FollowCamera : MonoBehaviour
     [Header("Sensibilidad (Nuevo Input System)")]
     public float sensibilidadX = 0.4f;
     public float sensibilidadY = 0.4f;
+    [SerializeField] private float multiplicadorSensibilidad = 1.0f;
+    [SerializeField] private float sensibilidadMin = 0.1f;
+    [SerializeField] private float sensibilidadMax = 3.0f;
+    [SerializeField] private bool guardarEnPlayerPrefs = true;
 
     [Header("Límites de Ángulo (Vertical)")]
     public float anguloMinY = -5f;
@@ -23,10 +27,30 @@ public class FollowCamera : MonoBehaviour
     public float suavizadoPosicion = 10.0f;
     public float suavizadoRotacion = 12.0f;
 
+    private const string SensitivityPrefKey = "CameraSensitivityMultiplier";
+
+    private float baseSensibilidadX;
+    private float baseSensibilidadY;
     private float targetRotacionX = 0.0f;
     private float targetRotacionY = 0.0f;
     private float currentRotacionX = 0.0f;
     private float currentRotacionY = 0.0f;
+
+    public float MultiplicadorSensibilidad => multiplicadorSensibilidad;
+    public float SensibilidadMin => sensibilidadMin;
+    public float SensibilidadMax => sensibilidadMax;
+
+    private void Awake()
+    {
+        baseSensibilidadX = sensibilidadX;
+        baseSensibilidadY = sensibilidadY;
+
+        float inicial = guardarEnPlayerPrefs
+            ? PlayerPrefs.GetFloat(SensitivityPrefKey, multiplicadorSensibilidad)
+            : multiplicadorSensibilidad;
+
+        SetSensibilidadMultiplier(inicial);
+    }
 
     void Start()
     {
@@ -38,16 +62,27 @@ public class FollowCamera : MonoBehaviour
         currentRotacionY = targetRotacionY;
     }
 
+    public void SetSensibilidadMultiplier(float nuevoMultiplicador)
+    {
+        multiplicadorSensibilidad = Mathf.Clamp(nuevoMultiplicador, sensibilidadMin, sensibilidadMax);
+        sensibilidadX = baseSensibilidadX * multiplicadorSensibilidad;
+        sensibilidadY = baseSensibilidadY * multiplicadorSensibilidad;
+
+        if (guardarEnPlayerPrefs)
+        {
+            PlayerPrefs.SetFloat(SensitivityPrefKey, multiplicadorSensibilidad);
+            PlayerPrefs.Save();
+        }
+    }
+
     void LateUpdate()
     {
-        // Si aún no tenemos objetivo, lo buscamos automáticamente en la escena
         if (objetivo == null)
         {
             BuscarJugadorLocal();
             return;
         }
 
-        // CONDICIÓN: Si el cursor está libre (menús), la cámara sigue al jugador pero no rota
         if (Cursor.lockState != CursorLockMode.Locked)
         {
             Vector3 posicionBloqueada = objetivo.position - (Quaternion.Euler(currentRotacionY, currentRotacionX, 0) * Vector3.forward * distancia) + (Vector3.up * altura);
@@ -55,7 +90,6 @@ public class FollowCamera : MonoBehaviour
             return;
         }
 
-        // 1. Leer el ratón de forma directa si está bloqueado
         if (UnityEngine.InputSystem.Mouse.current != null)
         {
             Vector2 deltaRaton = UnityEngine.InputSystem.Mouse.current.delta.ReadValue();
@@ -64,26 +98,20 @@ public class FollowCamera : MonoBehaviour
             targetRotacionY -= deltaRaton.y * sensibilidadY;
         }
 
-        // 2. Limitar el objetivo vertical
         targetRotacionY = Mathf.Clamp(targetRotacionY, anguloMinY, anguloMaxY);
 
-        // 3. Suavizado angular
         currentRotacionX = Mathf.LerpAngle(currentRotacionX, targetRotacionX, suavizadoRotacion * Time.deltaTime);
         currentRotacionY = Mathf.LerpAngle(currentRotacionY, targetRotacionY, suavizadoRotacion * Time.deltaTime);
 
-        // 4. Calcular transformaciones finales
         Quaternion rotacionFinal = Quaternion.Euler(currentRotacionY, currentRotacionX, 0);
         Vector3 posicionDeseada = objetivo.position - (rotacionFinal * Vector3.forward * distancia) + (Vector3.up * altura);
 
-        // 5. Aplicar posición y rotación
         transform.position = Vector3.Lerp(transform.position, posicionDeseada, suavizadoPosicion * Time.deltaTime);
         transform.rotation = rotacionFinal;
     }
 
     private void BuscarJugadorLocal()
     {
-        // Recorremos todos los NetworkObjects de la nueva escena para encontrar el nuestro (IsOwner)
-        // Usamos FindObjectsByType moderno para evitar warnings de deprecación
         foreach (var netObj in FindObjectsByType<NetworkObject>(FindObjectsSortMode.None))
         {
             if (netObj.IsOwner && netObj.CompareTag("Player"))

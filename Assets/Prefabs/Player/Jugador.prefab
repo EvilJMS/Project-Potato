@@ -239,6 +239,7 @@ Transform:
   m_LocalScale: {x: 1, y: 1, z: 1}
   m_ConstrainProportionsScale: 0
   m_Children:
+  - {fileID: 7166991356690328735}
   - {fileID: 3540724539257939093}
   - {fileID: 7321078022311564453}
   - {fileID: 2395669741799220828}
@@ -307,7 +308,7 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: d5a57f767e5e46a458fc5d3c628d0cbb, type: 3}
   m_Name: 
   m_EditorClassIdentifier: Unity.Netcode.Runtime::Unity.Netcode.NetworkObject
-  GlobalObjectIdHash: 3271243303
+  GlobalObjectIdHash: 307171944
   InScenePlacedSourceGlobalObjectIdHash: 0
   m_InScenePlacedDisabledByDefault: 0
   DeferredDespawnTick: 0
@@ -405,7 +406,7 @@ MonoBehaviour:
   groundMask:
     serializedVersion: 2
     m_Bits: 4294967295
-  groundCheckPoint: {fileID: 0}
+  groundCheckPoint: {fileID: 2395669741799220828}
   groundCheckRadius: 0.35
   jumpCooldown: 0.25
   meleeKey: 31
@@ -437,6 +438,10 @@ MonoBehaviour:
   isGrounded: 0
   baseMoveSpeed: 7
   baseJumpForce: 10
+  flagShieldVisual: {fileID: 5290764588415985285}
+  screenSpeedLinesObject: {fileID: 0}
+  screenSpeedLinesParticles: {fileID: 0}
+  speedLinesObjectName: SpeedLinesParticles
 --- !u!82 &6106836677893978804
 AudioSource:
   m_ObjectHideFlags: 0
@@ -607,6 +612,93 @@ MonoBehaviour:
     m_Bits: 4294967295
   moveThreshold: 0.1
   autoTriggerJumpOnAirborne: 0
+--- !u!1001 &3411582938883490916
+PrefabInstance:
+  m_ObjectHideFlags: 0
+  serializedVersion: 2
+  m_Modification:
+    serializedVersion: 3
+    m_TransformParent: {fileID: 1981335945737541774}
+    m_Modifications:
+    - target: {fileID: 5489364789391878395, guid: 2378b4a0c3f1080439606a9c137e5220, type: 3}
+      propertyPath: m_LocalScale.x
+      value: 1.5840287
+      objectReference: {fileID: 0}
+    - target: {fileID: 5489364789391878395, guid: 2378b4a0c3f1080439606a9c137e5220, type: 3}
+      propertyPath: m_LocalScale.y
+      value: 2.3275037
+      objectReference: {fileID: 0}
+    - target: {fileID: 5489364789391878395, guid: 2378b4a0c3f1080439606a9c137e5220, type: 3}
+      propertyPath: m_LocalScale.z
+      value: 1.1944387
+      objectReference: {fileID: 0}
+    - target: {fileID: 5489364789391878395, guid: 2378b4a0c3f1080439606a9c137e5220, type: 3}
+      propertyPath: m_LocalPosition.x
+      value: -0.001
+      objectReference: {fileID: 0}
+    - target: {fileID: 5489364789391878395, guid: 2378b4a0c3f1080439606a9c137e5220, type: 3}
+      propertyPath: m_LocalPosition.y
+      value: 0.9475
+      objectReference: {fileID: 0}
+    - target: {fileID: 5489364789391878395, guid: 2378b4a0c3f1080439606a9c137e5220, type: 3}
+      propertyPath: m_LocalPosition.z
+      value: 0.0397
+      objectReference: {fileID: 0}
+    - target: {fileID: 5489364789391878395, guid: 2378b4a0c3f1080439606a9c137e5220, type: 3}
+      propertyPath: m_LocalRotation.w
+      value: 1
+      objectReference: {fileID: 0}
+    - target: {fileID: 5489364789391878395, guid: 2378b4a0c3f1080439606a9c137e5220, type: 3}
+      propertyPath: m_LocalRotation.x
+      value: 0
+      objectReference: {fileID: 0}
+    - target: {fileID: 5489364789391878395, guid: 2378b4a0c3f1080439606a9c137e5220, type: 3}
+      propertyPath: m_LocalRotation.y
+      value: 0
+      objectReference: {fileID: 0}
+    - target: {fileID: 5489364789391878395, guid: 2378b4a0c3f1080439606a9c137e5220, type: 3}
+      propertyPath: m_LocalRotation.z
+      value: 0
+      objectReference: {fileID: 0}
+    - target: {fileID: 5489364789391878395, guid: 2378b4a0c3f1080439606a9c137e5220, type: 3}
+      propertyPath: m_LocalEulerAnglesHint.x
+      value: 0
+      objectReference: {fileID: 0}
+    - target: {fileID: 5489364789391878395, guid: 2378b4a0c3f1080439606a9c137e5220, type: 3}
+      propertyPath: m_LocalEulerAnglesHint.y
+      value: 0
+      objectReference: {fileID: 0}
+    - target: {fileID: 5489364789391878395, guid: 2378b4a0c3f1080439606a9c137e5220, type: 3}
+      propertyPath: m_LocalEulerAnglesHint.z
+      value: 0
+      objectReference: {fileID: 0}
+    - target: {fileID: 7364778227223438049, guid: 2378b4a0c3f1080439606a9c137e5220, type: 3}
+      propertyPath: m_Name
+      value: Shield FX_ FREE_7
+      objectReference: {fileID: 0}
+    - target: {fileID: 7364778227223438049, guid: 2378b4a0c3f1080439606a9c137e5220, type: 3}
+      propertyPath: m_IsActive
+      value: 0
+      objectReference: {fileID: 0}
+    - target: {fileID: 8538006786106476339, guid: 2378b4a0c3f1080439606a9c137e5220, type: 3}
+      propertyPath: m_Enabled
+      value: 0
+      objectReference: {fileID: 0}
+    m_RemovedComponents: []
+    m_RemovedGameObjects: []
+    m_AddedGameObjects: []
+    m_AddedComponents: []
+  m_SourcePrefab: {fileID: 100100000, guid: 2378b4a0c3f1080439606a9c137e5220, type: 3}
+--- !u!1 &5290764588415985285 stripped
+GameObject:
+  m_CorrespondingSourceObject: {fileID: 7364778227223438049, guid: 2378b4a0c3f1080439606a9c137e5220, type: 3}
+  m_PrefabInstance: {fileID: 3411582938883490916}
+  m_PrefabAsset: {fileID: 0}
+--- !u!4 &7166991356690328735 stripped
+Transform:
+  m_CorrespondingSourceObject: {fileID: 5489364789391878395, guid: 2378b4a0c3f1080439606a9c137e5220, type: 3}
+  m_PrefabInstance: {fileID: 3411582938883490916}
+  m_PrefabAsset: {fileID: 0}
 --- !u!1001 &6744634304685042450
 PrefabInstance:
   m_ObjectHideFlags: 0

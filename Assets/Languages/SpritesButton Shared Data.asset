@@ -59,6 +59,10 @@ MonoBehaviour:
     m_Key: lobby
     m_Metadata:
       m_Items: []
+  - m_Id: 2177027065262080
+    m_Key: options
+    m_Metadata:
+      m_Items: []
   m_Metadata:
     m_Items:
     - rid: 5319810230995648728
@@ -130,5 +134,10 @@ MonoBehaviour:
           - en
           - ca
           - es
+        - m_KeyId: 2177027065262080
+          m_TableCodes:
+          - es
+          - en
+          - ca
         m_TypeString: UnityEngine.Texture2D, UnityEngine.CoreModule, Version=0.0.0.0,
           Culture=neutral, PublicKeyToken=null

@@ -5,6 +5,11 @@ using UnityEngine;
 
 public class CaptureFlagHUD : MonoBehaviour
 {
+    [Header("Contenedor Principal")]
+    [SerializeField] private GameObject hudContainer; // Arrastra aquí el panel padre del HUD
+    [SerializeField] private GameObject hudContainerBoton; // Arrastra aquí el panel padre del HUD
+
+
     [Header("Marcadores y Temporizador")]
     [SerializeField] private TMP_Text team0ScoreText;
     [SerializeField] private TMP_Text team1ScoreText;
@@ -31,6 +36,8 @@ public class CaptureFlagHUD : MonoBehaviour
 
     private void Awake()
     {
+        SetHudVisible(false);
+
         if (matchEndPanel != null)
         {
             matchEndPanel.SetActive(false);
@@ -40,12 +47,29 @@ public class CaptureFlagHUD : MonoBehaviour
     private void Update()
     {
         CaptureFlagMode mode = CaptureFlagMode.Instance;
-        if (mode == null) return;
+        bool isIntroActive = MinigameIntroOverlay.Instance != null && MinigameIntroOverlay.Instance.IsCountdownActive;
+
+        if (mode == null || isIntroActive)
+        {
+            SetHudVisible(false);
+            return;
+        }
+
+        SetHudVisible(true);
 
         UpdateScoresAndTimer(mode);
         UpdateFlagStatus(mode);
         UpdateLocalTeamBadge(mode);
         UpdateMatchEndBanner(mode);
+    }
+
+    private void SetHudVisible(bool visible)
+    {
+        if (hudContainer != null && hudContainer.activeSelf != visible)
+        {
+            hudContainer.SetActive(visible);
+            hudContainerBoton.SetActive(visible);   
+        }
     }
 
     private void UpdateScoresAndTimer(CaptureFlagMode mode)
