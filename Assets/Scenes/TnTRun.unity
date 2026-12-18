@@ -73623,11 +73623,11 @@ PrefabInstance:
     m_Modifications:
     - target: {fileID: 6288554067556551004, guid: 3e943829a84f8674682cfe465c54f385, type: 3}
       propertyPath: m_IsTrigger
-      value: 0
+      value: 1
       objectReference: {fileID: 0}
     - target: {fileID: 6288554067556551004, guid: 3e943829a84f8674682cfe465c54f385, type: 3}
       propertyPath: m_ProvidesContacts
-      value: 1
+      value: 0
       objectReference: {fileID: 0}
     - target: {fileID: 6893279734301175507, guid: 3e943829a84f8674682cfe465c54f385, type: 3}
       propertyPath: m_InScenePlaced
@@ -73720,7 +73720,7 @@ Rigidbody:
     m_Bits: 0
   m_ImplicitCom: 1
   m_ImplicitTensor: 1
-  m_UseGravity: 1
+  m_UseGravity: 0
   m_IsKinematic: 0
   m_Interpolate: 0
   m_Constraints: 0
@@ -88350,7 +88350,7 @@ Rigidbody:
     m_Bits: 0
   m_ImplicitCom: 1
   m_ImplicitTensor: 1
-  m_UseGravity: 1
+  m_UseGravity: 0
   m_IsKinematic: 0
   m_Interpolate: 0
   m_Constraints: 0
@@ -102908,11 +102908,11 @@ PrefabInstance:
     m_Modifications:
     - target: {fileID: 6288554067556551004, guid: 3e943829a84f8674682cfe465c54f385, type: 3}
       propertyPath: m_IsTrigger
-      value: 0
+      value: 1
       objectReference: {fileID: 0}
     - target: {fileID: 6288554067556551004, guid: 3e943829a84f8674682cfe465c54f385, type: 3}
       propertyPath: m_ProvidesContacts
-      value: 1
+      value: 0
       objectReference: {fileID: 0}
     - target: {fileID: 6893279734301175507, guid: 3e943829a84f8674682cfe465c54f385, type: 3}
       propertyPath: m_InScenePlaced
@@ -103005,7 +103005,7 @@ Rigidbody:
     m_Bits: 0
   m_ImplicitCom: 1
   m_ImplicitTensor: 1
-  m_UseGravity: 1
+  m_UseGravity: 0
   m_IsKinematic: 0
   m_Interpolate: 0
   m_Constraints: 0
@@ -104322,11 +104322,11 @@ PrefabInstance:
     m_Modifications:
     - target: {fileID: 6288554067556551004, guid: 3e943829a84f8674682cfe465c54f385, type: 3}
       propertyPath: m_IsTrigger
-      value: 0
+      value: 1
       objectReference: {fileID: 0}
     - target: {fileID: 6288554067556551004, guid: 3e943829a84f8674682cfe465c54f385, type: 3}
       propertyPath: m_ProvidesContacts
-      value: 1
+      value: 0
       objectReference: {fileID: 0}
     - target: {fileID: 6893279734301175507, guid: 3e943829a84f8674682cfe465c54f385, type: 3}
       propertyPath: m_InScenePlaced
@@ -104419,7 +104419,7 @@ Rigidbody:
     m_Bits: 0
   m_ImplicitCom: 1
   m_ImplicitTensor: 1
-  m_UseGravity: 1
+  m_UseGravity: 0
   m_IsKinematic: 0
   m_Interpolate: 0
   m_Constraints: 0
@@ -125272,11 +125272,11 @@ PrefabInstance:
     m_Modifications:
     - target: {fileID: 6288554067556551004, guid: 3e943829a84f8674682cfe465c54f385, type: 3}
       propertyPath: m_IsTrigger
-      value: 0
+      value: 1
       objectReference: {fileID: 0}
     - target: {fileID: 6288554067556551004, guid: 3e943829a84f8674682cfe465c54f385, type: 3}
       propertyPath: m_ProvidesContacts
-      value: 1
+      value: 0
       objectReference: {fileID: 0}
     - target: {fileID: 6893279734301175507, guid: 3e943829a84f8674682cfe465c54f385, type: 3}
       propertyPath: m_InScenePlaced
@@ -125369,7 +125369,7 @@ Rigidbody:
     m_Bits: 0
   m_ImplicitCom: 1
   m_ImplicitTensor: 1
-  m_UseGravity: 1
+  m_UseGravity: 0
   m_IsKinematic: 0
   m_Interpolate: 0
   m_Constraints: 0
@@ -152639,7 +152639,7 @@ PrefabInstance:
       objectReference: {fileID: 0}
     - target: {fileID: 6288554067556551004, guid: 3e943829a84f8674682cfe465c54f385, type: 3}
       propertyPath: m_ProvidesContacts
-      value: 1
+      value: 0
       objectReference: {fileID: 0}
     - target: {fileID: 6893279734301175507, guid: 3e943829a84f8674682cfe465c54f385, type: 3}
       propertyPath: m_InScenePlaced

@@ -13,4 +13,14 @@ public class MenuReturnButton : MonoBehaviour
             Debug.LogWarning("GameManager.Instance no encontrado.");
         }
     }
-}
+
+    public void ReturnToLobby()
+    {
+        if (GameManager.Instance != null) {
+            GameManager.Instance.ReturnToLobby();
+        } else
+            {
+                Debug.LogWarning("GameManager.Instance no encontrado.");
+            }
+    }
+ }

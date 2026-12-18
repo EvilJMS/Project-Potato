@@ -83,12 +83,13 @@ public class HexTile : MonoBehaviour
         {
             if (hasMode)
             {
-                HexagoniaMode.Instance.NotifyTileSteppedServer(tileIndex);
+                HexagoniaMode.Instance.NotifyTileSteppedServer(tileIndex, player);
             }
             else
             {
                 // En el Lobby (sin HexagoniaMode), se rompe localmente directamente
-                StartBreakSequenceLocal();
+                if (!player.hasPlatformImmunityNet.Value) { StartBreakSequenceLocal(); } else { Debug.Log(player.hasPlatformImmunityNet.Value); };
+                
             }
         }
     }

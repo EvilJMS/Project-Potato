@@ -316,8 +316,8 @@ public class HexagoniaMode : NetworkBehaviour
 
         HexTile tile = allTiles[tileIndex];
         if (tile == null || tile.IsBroken) return;
-
-        TriggerTileBreakClientRpc(tileIndex);
+        if (!player.hasPlatformImmunityNet.Value) { TriggerTileBreakClientRpc(tileIndex); }
+        //TriggerTileBreakClientRpc(tileIndex);
     }
 
     [Rpc(SendTo.ClientsAndHost)]

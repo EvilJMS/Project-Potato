@@ -91,6 +91,8 @@ public class PlayerController : NetworkBehaviour
     [SerializeField] private float baseJumpForce = 10f;
     [Header("Visual Escudo de Bandera")]
     [SerializeField] private GameObject flagShieldVisual;
+    [Header("Visual power up plataformas")]
+    [SerializeField] private GameObject platformVisual;
 
 
     public readonly NetworkVariable<bool> hasFlagShieldNet = new(
@@ -1435,7 +1437,7 @@ public class PlayerController : NetworkBehaviour
     [Rpc(SendTo.ClientsAndHost)]
     private void OnPlatformImmunityChangedClientRpc(bool active)
     {
-        // Activa o desactiva aquí el indicador visual de inmunidad de plataformas
+        platformVisual.SetActive(active);
     }
 
     public void ApplyHitServer(PlayerController attacker, Vector3 knockbackForce)
