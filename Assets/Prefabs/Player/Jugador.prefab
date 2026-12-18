@@ -56,7 +56,7 @@ Transform:
   m_GameObject: {fileID: 895447993745623130}
   serializedVersion: 2
   m_LocalRotation: {x: 0, y: 0, z: 0, w: 1}
-  m_LocalPosition: {x: 0.2, y: 0.694, z: 0.694}
+  m_LocalPosition: {x: 0.083, y: 1.096, z: 0.694}
   m_LocalScale: {x: 1, y: 1, z: 1}
   m_ConstrainProportionsScale: 0
   m_Children: []
@@ -219,6 +219,7 @@ GameObject:
   - component: {fileID: 6132682758302375503}
   - component: {fileID: 1831680474434152098}
   - component: {fileID: 4401779753920280048}
+  - component: {fileID: 319522616695527327}
   m_Layer: 0
   m_Name: Jugador
   m_TagString: Player
@@ -439,9 +440,6 @@ MonoBehaviour:
   baseMoveSpeed: 7
   baseJumpForce: 10
   flagShieldVisual: {fileID: 5290764588415985285}
-  screenSpeedLinesObject: {fileID: 0}
-  screenSpeedLinesParticles: {fileID: 0}
-  speedLinesObjectName: SpeedLinesParticles
 --- !u!82 &6106836677893978804
 AudioSource:
   m_ObjectHideFlags: 0
@@ -612,6 +610,36 @@ MonoBehaviour:
     m_Bits: 4294967295
   moveThreshold: 0.1
   autoTriggerJumpOnAirborne: 0
+--- !u!114 &319522616695527327
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 4371693448642116282}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 62899f850307741f2a39c98a8b639597, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Unity.InputSystem::UnityEngine.InputSystem.PlayerInput
+  m_Actions: {fileID: -944628639613478452, guid: 052faaac586de48259a63d0c4782560b, type: 3}
+  m_NotificationBehavior: 0
+  m_UIInputModule: {fileID: 0}
+  m_DeviceLostEvent:
+    m_PersistentCalls:
+      m_Calls: []
+  m_DeviceRegainedEvent:
+    m_PersistentCalls:
+      m_Calls: []
+  m_ControlsChangedEvent:
+    m_PersistentCalls:
+      m_Calls: []
+  m_ActionEvents: []
+  m_NeverAutoSwitchControlSchemes: 0
+  m_DefaultControlScheme: 
+  m_DefaultActionMap: df70fa95-8a34-4494-b137-73ab6b9c7d37
+  m_SplitScreenIndex: -1
+  m_Camera: {fileID: 0}
 --- !u!1001 &3411582938883490916
 PrefabInstance:
   m_ObjectHideFlags: 0

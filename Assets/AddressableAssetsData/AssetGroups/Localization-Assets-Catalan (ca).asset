@@ -21,6 +21,12 @@ MonoBehaviour:
     m_SerializedLabels:
     - Locale-ca
     FlaggedDuringContentUpdateRestriction: 0
+  - m_GUID: 1ebca0bd318113b48ad1d7035a8f9c49
+    m_Address: Recurso 79
+    m_ReadOnly: 1
+    m_SerializedLabels:
+    - Locale-ca
+    FlaggedDuringContentUpdateRestriction: 0
   - m_GUID: 21f01ee85e5c99549aeac00dedd477c4
     m_Address: ConfirmarButton
     m_ReadOnly: 1

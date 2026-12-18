@@ -2,6 +2,7 @@ using System.Collections;
 using TMPro;
 using Unity.Netcode;
 using UnityEngine;
+using UnityEngine.Localization;
 using UnityEngine.UI;
 
 public class WinnerSceneManager : NetworkBehaviour
@@ -24,9 +25,13 @@ public class WinnerSceneManager : NetworkBehaviour
 
     [Header("UI de Victoria")]
     [SerializeField] private TMP_Text winnerTitleText;
+    [SerializeField] private LocalizedString winnerTitleLocalized; // <--- 2. Referencia a la clave
     [SerializeField] private TMP_Text winnerScoreText;
+    [SerializeField] private LocalizedString winnerScoreLocalized; // (Opcional para los puntos)
     [SerializeField] private Button lobbyButton;
     [SerializeField] private Button menuButton;
+
+    private ulong currentWinnerId;
 
     private void Awake()
     {
@@ -54,7 +59,6 @@ public class WinnerSceneManager : NetworkBehaviour
         base.OnNetworkSpawn();
         Instance = this;
 
-        // Liberar y mostrar el ratón para todos los clientes en la escena de victoria
         UnlockCursor();
 
         if (podiumCamera == null)
@@ -66,6 +70,10 @@ public class WinnerSceneManager : NetworkBehaviour
         {
             StartCoroutine(SetupWinnerSceneRoutine());
         }
+
+        // Suscribirse por si el jugador cambia el idioma estando en la escena de victoria
+        winnerTitleLocalized.StringChanged += OnWinnerTitleChanged;
+        winnerScoreLocalized.StringChanged += OnWinnerScoreChanged;
 
         RefreshWinnerUI();
     }
@@ -87,6 +95,10 @@ public class WinnerSceneManager : NetworkBehaviour
 
     public override void OnNetworkDespawn()
     {
+        // Importante: desuscribirse al destruir/despawnear
+        winnerTitleLocalized.StringChanged -= OnWinnerTitleChanged;
+        winnerScoreLocalized.StringChanged -= OnWinnerScoreChanged;
+
         if (Instance == this)
         {
             Instance = null;
@@ -94,6 +106,47 @@ public class WinnerSceneManager : NetworkBehaviour
 
         base.OnNetworkDespawn();
     }
+
+    private void OnWinnerTitleChanged(string translatedText)
+    {
+        if (winnerTitleText != null)
+        {
+            winnerTitleText.text = translatedText;
+        }
+    }
+
+    private void OnWinnerScoreChanged(string translatedText)
+    {
+        if (winnerScoreText != null)
+        {
+            winnerScoreText.text = translatedText;
+        }
+    }
+
+    private void RefreshWinnerUI(ulong? forcedWinnerId = null)
+    {
+        currentWinnerId = forcedWinnerId ?? (GameManager.Instance != null ? GameManager.Instance.WinnerClientId : 0);
+
+        if (winnerTitleText != null)
+        {
+            string winnerName = GameManager.Instance != null
+                ? GameManager.Instance.GetPlayerName(currentWinnerId)
+                : $"Player {currentWinnerId}";
+
+            // Pasamos el argumento {0} y forzamos la actualización
+            winnerTitleLocalized.Arguments = new object[] { winnerName };
+            winnerTitleLocalized.RefreshString();
+        }
+
+        if (winnerScoreText != null)
+        {
+            int score = GameManager.Instance != null ? GameManager.Instance.GetScore(currentWinnerId) : 0;
+
+            winnerScoreLocalized.Arguments = new object[] { score };
+            winnerScoreLocalized.RefreshString();
+        }
+    }
+
 
     private IEnumerator SetupWinnerSceneRoutine()
     {
@@ -126,25 +179,6 @@ public class WinnerSceneManager : NetworkBehaviour
         }
 
         UpdateWinnerUIClientRpc(winnerId);
-    }
-
-    private void RefreshWinnerUI(ulong? forcedWinnerId = null)
-    {
-        ulong winnerId = forcedWinnerId ?? (GameManager.Instance != null ? GameManager.Instance.WinnerClientId : 0);
-
-        if (winnerTitleText != null)
-        {
-            string winnerName = GameManager.Instance != null
-                ? GameManager.Instance.GetPlayerName(winnerId)
-                : $"Player {winnerId}";
-            winnerTitleText.text = $"¡GANADOR: {winnerName}!";
-        }
-
-        if (winnerScoreText != null)
-        {
-            int score = GameManager.Instance != null ? GameManager.Instance.GetScore(winnerId) : 0;
-            winnerScoreText.text = $"Puntuación: {score} pts";
-        }
     }
 
     private void OnLobbyButtonClicked()

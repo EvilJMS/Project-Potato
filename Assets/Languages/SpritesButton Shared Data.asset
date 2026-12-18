@@ -63,6 +63,10 @@ MonoBehaviour:
     m_Key: options
     m_Metadata:
       m_Items: []
+  - m_Id: 2927254323867648
+    m_Key: main_menu
+    m_Metadata:
+      m_Items: []
   m_Metadata:
     m_Items:
     - rid: 5319810230995648728
@@ -139,5 +143,10 @@ MonoBehaviour:
           - es
           - en
           - ca
+        - m_KeyId: 2927254323867648
+          m_TableCodes:
+          - es
+          - ca
+          - en
         m_TypeString: UnityEngine.Texture2D, UnityEngine.CoreModule, Version=0.0.0.0,
           Culture=neutral, PublicKeyToken=null

@@ -1,0 +1,14 @@
+fileFormatVersion: 2
+guid: c57dda41e883f764ab2ad5a105bc5a4c
+PrefabImporter:
+  externalObjects: {}
+  userData: 
+  assetBundleName: 
+  assetBundleVariant: 
+AssetOrigin:
+  serializedVersion: 1
+  productId: 392020
+  packageName: Lava Shader Customizable
+  packageVersion: 1.0
+  assetPath: Assets/Erosian/ErosianShaders/Lava Shader/Prefabs/Plane_lava_default_script.prefab
+  uploadId: 962808

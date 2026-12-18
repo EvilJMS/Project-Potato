@@ -1,0 +1,18 @@
+fileFormatVersion: 2
+guid: 0f3615f096201c34786a9e849376ca4a
+MonoImporter:
+  externalObjects: {}
+  serializedVersion: 2
+  defaultReferences: []
+  executionOrder: 0
+  icon: {instanceID: 0}
+  userData: 
+  assetBundleName: 
+  assetBundleVariant: 
+AssetOrigin:
+  serializedVersion: 1
+  productId: 392020
+  packageName: Lava Shader Customizable
+  packageVersion: 1.0
+  assetPath: Assets/Erosian/ErosianShaders/Lava Shader/scripts/erosianLavaController.cs
+  uploadId: 962808

@@ -1,0 +1,15 @@
+fileFormatVersion: 2
+guid: e71b933dc12d7194ab65e3474da57851
+NativeFormatImporter:
+  externalObjects: {}
+  mainObjectFileID: 2100000
+  userData: 
+  assetBundleName: 
+  assetBundleVariant: 
+AssetOrigin:
+  serializedVersion: 1
+  productId: 392020
+  packageName: Lava Shader Customizable
+  packageVersion: 1.0
+  assetPath: Assets/Erosian/ErosianShaders/Lava Shader/Materials/mat_Lava_Default.mat
+  uploadId: 962808

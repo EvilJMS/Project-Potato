@@ -1,0 +1,14 @@
+fileFormatVersion: 2
+guid: 329f1f9023ab89949b86627dddd56f0a
+DefaultImporter:
+  externalObjects: {}
+  userData: 
+  assetBundleName: 
+  assetBundleVariant: 
+AssetOrigin:
+  serializedVersion: 1
+  productId: 392020
+  packageName: Lava Shader Customizable
+  packageVersion: 1.0
+  assetPath: Assets/Erosian/ErosianShaders/Lava Shader/Demo.unity
+  uploadId: 962808

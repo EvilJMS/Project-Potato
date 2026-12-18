@@ -46,6 +46,7 @@ public class DisappearPlatform : NetworkBehaviour
     [ClientRpc]
     private void ActivatePlatformClientRpc()
     {
+        Debug.Log("hOLAAAAA");
         StartCoroutine(DelayedAction());
     }
 

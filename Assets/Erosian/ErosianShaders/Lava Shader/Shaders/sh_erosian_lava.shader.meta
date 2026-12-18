@@ -1,0 +1,16 @@
+fileFormatVersion: 2
+guid: 6994deb0469c49641b3801218fb3a125
+ShaderImporter:
+  externalObjects: {}
+  defaultTextures: []
+  nonModifiableTextures: []
+  userData: 
+  assetBundleName: 
+  assetBundleVariant: 
+AssetOrigin:
+  serializedVersion: 1
+  productId: 392020
+  packageName: Lava Shader Customizable
+  packageVersion: 1.0
+  assetPath: Assets/Erosian/ErosianShaders/Lava Shader/Shaders/sh_erosian_lava.shader
+  uploadId: 962808

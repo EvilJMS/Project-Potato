@@ -14,6 +14,7 @@ public class NetworkMenu : MonoBehaviour
     [Header("Referencias de UI (TextMeshPro)")]
     public TMP_InputField ipClientInputField;
     public GameObject panelJoin;
+    public GameObject panelCredits;
 
     [Header("Configuración de Escena")]
     [SerializeField] private string nombreEscenaJuego = "LobbyScene";
@@ -168,5 +169,14 @@ public class NetworkMenu : MonoBehaviour
     public void closePanelJoin()
     {
         panelJoin.SetActive(false);
+    }
+
+    public void showPanelCredits(){
+    panelCredits.SetActive(true);
+    }
+
+    public void hidePanelCredits()
+    {
+        panelCredits.SetActive(false);
     }
 }

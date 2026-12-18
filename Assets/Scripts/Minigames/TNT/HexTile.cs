@@ -9,6 +9,10 @@ public class HexTile : MonoBehaviour
     [SerializeField] private Color warningColor = new Color(1f, 0.25f, 0.2f, 1f);
     [SerializeField] private float shakeIntensity = 0.04f;
 
+    [Header("Configuración Lobby (Sin HexagoniaMode)")]
+    [SerializeField] private bool respawnWhenNoMode = true;
+    [SerializeField] private float lobbyRespawnDelay = 3f;
+
     private int tileIndex = -1;
     private bool isTriggered;
     private bool isBroken;
@@ -60,8 +64,14 @@ public class HexTile : MonoBehaviour
     private void TryTriggerFromCollider(Collider other)
     {
         if (isTriggered || isBroken) return;
-        if (HexagoniaMode.Instance == null || !HexagoniaMode.Instance.IsServer) return;
-        if (HexagoniaMode.Instance.IsMatchOver) return;
+
+        bool hasMode = HexagoniaMode.Instance != null;
+
+        // Si estamos en partida con HexagoniaMode, solo el servidor valida y notifica
+        if (hasMode)
+        {
+            if (!HexagoniaMode.Instance.IsServer || HexagoniaMode.Instance.IsMatchOver) return;
+        }
 
         PlayerController player = other.GetComponent<PlayerController>();
         if (player == null) player = other.GetComponentInParent<PlayerController>();
@@ -71,7 +81,15 @@ public class HexTile : MonoBehaviour
         // Comprueba que el jugador esté encima de la baldosa y no rozándola desde abajo
         if (player.transform.position.y >= transform.position.y - 0.1f)
         {
-            HexagoniaMode.Instance.NotifyTileSteppedServer(tileIndex);
+            if (hasMode)
+            {
+                HexagoniaMode.Instance.NotifyTileSteppedServer(tileIndex);
+            }
+            else
+            {
+                // En el Lobby (sin HexagoniaMode), se rompe localmente directamente
+                StartBreakSequenceLocal();
+            }
         }
     }
 
@@ -118,6 +136,18 @@ public class HexTile : MonoBehaviour
 
         if (tileCollider != null) tileCollider.enabled = false;
         if (tileRenderer != null) tileRenderer.enabled = false;
+
+        // Solo reaparece si no hay HexagoniaMode en la escena (modo Lobby/pruebas)
+        if (HexagoniaMode.Instance == null && respawnWhenNoMode && lobbyRespawnDelay > 0f)
+        {
+            StartCoroutine(LobbyRespawnRoutine());
+        }
+    }
+
+    private IEnumerator LobbyRespawnRoutine()
+    {
+        yield return new WaitForSeconds(lobbyRespawnDelay);
+        ResetTileLocal();
     }
 
     public void ResetTileLocal()

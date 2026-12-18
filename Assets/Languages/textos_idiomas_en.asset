@@ -92,6 +92,15 @@ MonoBehaviour:
     m_Localized: Pause
     m_Metadata:
       m_Items: []
+  - m_Id: 2166600088481792
+    m_Localized: "\xA1WINNER: {0}!"
+    m_Metadata:
+      m_Items:
+      - rid: 5319810321943363684
+  - m_Id: 2168611013980160
+    m_Localized: You've earned {0} points!
+    m_Metadata:
+      m_Items: []
   references:
     version: 2
     RefIds:
@@ -105,3 +114,4 @@ MonoBehaviour:
         - id: 1078775133777920
         - id: 1080490465701888
         - id: 1082113028009984
+        - id: 2166600088481792

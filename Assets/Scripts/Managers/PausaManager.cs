@@ -111,7 +111,7 @@ public class PausaManager : MonoBehaviour
     {
         if (panel == null)
         {
-            Debug.LogWarning("[PausaManager] Asigna el 'Panel' en el Inspector.");
+            //Debug.LogWarning("[PausaManager] Asigna el 'Panel' en el Inspector.");
             return;
         }
 
@@ -165,6 +165,6 @@ public class PausaManager : MonoBehaviour
         Time.timeScale = 1f;
         Cursor.lockState = CursorLockMode.Locked;
         Cursor.visible = false;
-        Debug.Log($"[PausaManager] DesactivePausa -> visible={Cursor.visible}, lock={Cursor.lockState}");
+        //Debug.Log($"[PausaManager] DesactivePausa -> visible={Cursor.visible}, lock={Cursor.lockState}");
     }
 }

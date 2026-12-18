@@ -1,8 +1,8 @@
 using TMPro;
 using Unity.Netcode;
 using UnityEngine;
-using UnityEngine.Localization; // <-- Añadido
-using UnityEngine.Localization.Settings; // <-- Añadido
+using UnityEngine.Localization; 
+using UnityEngine.Localization.Settings; 
 using UnityEngine.UI;
 
 public class LobbyManager : GameModeBase
